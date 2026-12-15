@@ -1,0 +1,19 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: backend/GeekShelf_API/Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+    ports:
+      - "127.0.0.1:8082:8080"
+  web:
+    build:
+      context: .
+      dockerfile: web/GeekShelf_Web/Dockerfile
+    environment:
+      ApiBaseUrl: http://api:8080/
+    ports:
+      - "127.0.0.1:8083:8080"
+    depends_on:
+      - api

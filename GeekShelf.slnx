@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="web/GeekShelf_Web/GeekShelf_Web.csproj" />
+  <Project Path="backend/GeekShelf_API/GeekShelf_API.csproj" />
+</Solution>
