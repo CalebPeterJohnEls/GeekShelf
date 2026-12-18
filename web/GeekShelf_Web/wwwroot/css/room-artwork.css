@@ -1,0 +1,87 @@
+/* v0.6 - original Figma assets and preferred room composition.
+   Load after the user's UI upgrade. Original artwork remains unchanged. */
+
+/* The broad gradient belongs on full screens; the original narrow gradient
+   stays on the sidebar so it retains its distinctive vertical appearance. */
+.auth-body .auth {
+  background:#9754ed url('../assets/gradient-welcome.webp') center/cover no-repeat;
+}
+.auth-body .auth .bubbles { display:none; } /* Already part of the supplied image. */
+.room-body .app-screen {
+  background:#9358ed url('../assets/gradient-screens.webp') center/cover no-repeat;
+}
+.room-body .app-screen::before,.room-body .app-screen::after { display:none; }
+
+/* Two panels, each following the screenshot's furniture placement.
+   Window, desk, Movies/TV and Comics on the left; Anime, Manga and Games
+   on the right. The centre of each floor remains open. */
+.room[data-theme=Gamer] {
+  --wall-tint:#211932d4;
+  --floor-tint:#302840d9;
+  --room-trim:#352c44;
+}
+.room[data-theme] .room-part { background-color:transparent; }
+.room-window {
+  left:35%;top:2.4%;height:14.5%;
+  filter:drop-shadow(2px 3px #231b3366);
+}
+.room-part .desk {
+  left:3%;top:12%;width:26%;height:30%;
+}
+.room-part .movies {
+  left:62%;right:auto;top:1.5%;width:25%;height:35%;
+}
+.room-part .wood {
+  left:3%;top:46%;width:24%;height:40%;
+}
+.room-part .anime {
+  left:5%;top:1.5%;width:23%;height:35%;
+}
+.room-part .manga {
+  left:auto;right:3%;top:1.5%;width:23%;height:35%;
+}
+.room-part .metal {
+  left:auto;right:2%;top:46%;width:26%;height:39%;
+  display:flex;justify-content:center;align-items:center;
+  filter:drop-shadow(2px 3px 0 #231b3320);
+}
+.room-part .furniture .furniture-label,.room-part .desk>span {
+  bottom:-13px; background:#302622ec; border-color:#cebba8;
+}
+.room-part .furniture:hover .furniture-label,.room-part .desk:hover>span {
+  background:#4b3f9e;
+}
+/* Use the supplied image's main sprite without the large transparent canvas
+   or isolated stray pixels. CSS only: the source webp is not altered. */
+.techno-sprite {
+  position:relative;
+  height:100%;max-width:100%;width:auto;
+  aspect-ratio:1134/1665;
+  overflow:hidden;
+  pointer-events:none;
+}
+.room-part .metal .techno-sprite img {
+  position:absolute;
+  max-width:none;width:180.51%;height:122.94%;
+  left:-64.9%;top:-8.1%;
+  object-fit:fill;image-rendering:pixelated;
+}
+/* At narrow workspace widths, panels are switched individually as before;
+   keep the same arrangement while allowing sufficiently wide shelf targets. */
+@container (max-width:700px) {
+  .room-window {left:34%;height:13%;max-width:26%;}
+  .room-part .desk {left:3%;width:32%;height:28%;}
+  .room-part .movies {left:63%;width:29%;height:35%;}
+  .room-part .wood {left:4%;width:31%;height:39%;}
+  .room-part .anime {left:4%;width:29%;height:35%;}
+  .room-part .manga {right:4%;width:29%;height:35%;}
+  .room-part .metal {right:4%;width:33%;height:39%;}
+}
+@media(max-width:380px) {
+  .room-part .furniture .furniture-label,.room-part .desk>span {
+    font-size:14px;gap:4px;padding:4px 5px;
+  }
+}
+/* Keep the new sprite's proportions when the viewport is tall and narrow. */
+.room-part .metal {container-type:size;}
+.techno-sprite {width:min(100cqw,68.1cqh);height:auto;flex:none;max-height:100%;}

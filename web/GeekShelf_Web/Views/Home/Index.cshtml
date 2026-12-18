@@ -1,5 +1,80 @@
-@model bool
-@{ ViewData["Title"] = "Home"; }
-<h1>Website placeholder</h1>
-<p>API connection: @(Model ? "Connected" : "Unavailable")</p>
-<p>Final interface to be implemented from the Figma design.</p>
+@{ Layout = null; }
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>GeekShelf | My Room</title><meta name="description" content="GeekShelf: your pixel-art room for games, comics, anime, manga, movies and TV."><meta name="theme-color" content="#7b3fe4"><link rel="stylesheet" href="~/css/preview.css" asp-append-version="true"><link rel="stylesheet" href="~/css/collections.css" asp-append-version="true"><link rel="stylesheet" href="~/css/app-shell.css" asp-append-version="true"><link rel="stylesheet" href="~/css/polish.css" asp-append-version="true"><link rel="stylesheet" href="~/css/refinement.css" asp-append-version="true"><link rel="stylesheet" href="~/css/ui-upgrade.css" asp-append-version="true"><link rel="stylesheet" href="~/css/room-artwork.css" asp-append-version="true"></head><body class="room-body">
+<a class="skip-link" href="#main-content">Skip to content</a>
+<main class="room-layout" id="app-shell">
+  <aside class="sidebar" id="sidebar"><button type="button" id="nav-close" aria-label="Hide navigation">‹</button>
+    <img class="nav-logo" src="~/assets/logo.webp" alt="GeekShelf">
+    <nav class="nav-buttons" aria-label="Main navigation">
+      <button type="button" data-nav="home" aria-label="Home" title="Home" id="back-room" aria-current="page"><span class="nav-icon" aria-hidden="true">⌂</span><span class="nav-label">Home</span></button>
+      <button type="button" data-nav="wishlist" aria-label="Wishlist" title="Wishlist"><span class="nav-icon" aria-hidden="true">★</span><span class="nav-label">Wishlist</span></button>
+      <button type="button" data-nav="profile" aria-label="Profile" title="Profile"><span class="nav-icon" aria-hidden="true">●</span><span class="nav-label">Profile</span></button>
+      <button type="button" data-nav="settings" aria-label="Settings" title="Settings"><span class="nav-icon" aria-hidden="true">⚙</span><span class="nav-label">Settings</span></button>
+    </nav>
+    <button type="button" data-nav="profile" class="nav-profile" aria-label="My Profile" title="My Profile"><img id="nav-avatar" src="~/assets/default_avatar.png" alt=""><span id="nav-name">Guest</span></button>
+    <a href="@Url.Action("Login","Account")" id="logout" class="nav-logout" title="Log out" aria-label="Log out"><span aria-hidden="true">↪</span><span class="nav-label">Log out</span></a>
+  </aside><button type="button" id="nav-shade" aria-label="Close navigation"></button>
+  <div class="workspace" id="main-content" tabindex="-1">
+    <header class="workspace-header"><button type="button" id="sidebar-toggle" aria-controls="sidebar" aria-expanded="true" aria-label="Collapse navigation">☰</button><h1 id="screen-title">My Room</h1><button type="button" id="focus-mode" class="header-action" aria-label="Hide navigation" aria-pressed="false"><span aria-hidden="true">⛶</span> <span class="focus-label">Focus mode</span></button></header>
+    <section class="room" aria-label="Virtual collection room" data-theme="Default">
+      <div class="room-toolbar"><div><strong id="room-name">Guest's Room</strong><small><span id="theme-name">Default theme</span> · <span id="room-item-count">0 items</span></small></div><label class="room-theme-control" for="room-theme"><span>Theme</span><select id="room-theme"><option>Default</option><option>Gamer</option><option>Otaku</option><option>Cinephile</option></select></label><button class="app-pill" type="button" data-room-action="collections">Collections</button><button class="app-pill" type="button" data-room-action="discover">+ Add Item</button></div>
+      <div class="room-switch" aria-label="Room sections"><button type="button" data-room-page="1" aria-pressed="true">Room 1</button><button type="button" data-room-page="2" aria-pressed="false">Room 2</button></div>
+      <div class="room-panels" data-page="1">
+        <div class="room-part first-room" aria-label="Room one"><div class="room-window" aria-hidden="true"></div>
+          <button class="furniture desk" data-room-action="discover" aria-label="Add media at computer"><img src="~/assets/default_desk_with_desktop.webp" alt="Retro computer and desk"><span>Add item</span></button>
+          <button class="furniture tall movies" data-room-action="Movies and TV" aria-label="Movies and TV Shelf"><img src="~/assets/large_cupboard_facing_forward.webp" alt=""><span class="furniture-label">Movies &amp; TV<small class="furniture-count"></small></span></button>
+          <button class="furniture wood" data-room-action="Comics" aria-label="Comics Shelf"><img src="~/assets/cupboard_facing_right.webp" alt=""><span class="furniture-label">Comics Shelf<small class="furniture-count"></small></span></button>
+        </div>
+        <div class="room-part second-room" aria-label="Room two">
+          <button class="furniture tall anime" data-room-action="Anime" aria-label="Anime Shelf"><img src="~/assets/large_cupboard_facing_forward.webp" alt=""><span class="furniture-label">Anime Shelf<small class="furniture-count"></small></span></button>
+          <button class="furniture tall manga" data-room-action="Manga" aria-label="Manga Shelf"><img src="~/assets/large_cupboard_facing_forward.webp" alt=""><span class="furniture-label">Manga Shelf<small class="furniture-count"></small></span></button>
+          <button class="furniture metal" data-room-action="Games" aria-label="Games Cabinet"><div class="techno-sprite" aria-hidden="true"><img src="~/assets/techno-cabinet.webp" alt=""></div><span class="furniture-label">Games Cabinet<small class="furniture-count"></small></span></button>
+        </div>
+      </div>
+    </section>
+<section id="collection-view" class="collection-view" hidden aria-label="Collection">
+  <div class="collection-toolbar">
+    <button id="collection-back" type="button">← My Room</button>
+    <label for="collection-select">Collection</label><select id="collection-select"></select>
+    <button id="collection-add" type="button">+ Add Item</button>
+    <div class="collection-tools"><input type="search" id="collection-search" aria-label="Search collection" placeholder="Search collection…"><select id="collection-sort" aria-label="Sort collection"><option value="default">Shelf order</option><option value="title">Title A–Z</option><option value="rating">Highest rating</option><option value="newest">Recently added</option></select><select id="collection-filter" aria-label="Filter by status"><option value="">All statuses</option><option>Planned</option><option>In progress</option><option>Completed</option><option>On hold</option><option>Dropped</option><option value="unset">Not set</option></select><button type="button" id="collection-grid" aria-pressed="false">Grid view</button></div>
+  </div>
+  <div class="cabinet">
+    <h1 id="collection-title" tabindex="-1"></h1>
+    <div id="shelf-rows" class="shelf-rows"></div>
+    <div class="shelf-footer"><span id="collection-count"></span><div class="pagination"><button id="prev-page" type="button" aria-label="Previous shelf page">‹</button><span id="page-label"></span><button id="next-page" type="button" aria-label="Next shelf page">›</button></div></div>
+  </div>
+  <p id="collection-status" role="status"></p>
+</section>
+<section id="wishlist-view" class="app-screen" hidden aria-label="Wishlist">
+  <div class="screen-heading"><h2>Wishlist</h2><button type="button" class="app-pill" id="wishlist-add">+ Add Item</button></div>
+  <div class="wishlist-tools"><input type="search" id="wishlist-search" placeholder="Search wishlist…" aria-label="Search wishlist"><select id="wishlist-sort" aria-label="Sort wishlist"><option value="default">List order</option><option value="title">Title A–Z</option><option value="newest">Recently added</option></select><span id="wishlist-total"></span></div><div class="wish-list" id="wishlist-list"></div><p id="wishlist-status" role="status"></p>
+</section>
+<section id="profile-view" class="app-screen profile-screen" hidden aria-label="Profile">
+  <img class="profile-avatar" id="profile-avatar" src="~/assets/default_avatar.png" alt="Current avatar">
+  <h2 class="profile-heading">User Profile</h2>
+  <div class="pixel-card profile-card">
+    <h3 id="profile-name">Guest</h3><p class="muted">Local demo profile</p>
+    <div class="profile-counts"><div><strong id="profile-collection-count">0</strong><span>Collected items</span></div><div><strong id="profile-wishlist-count">0</strong><span>Wishlist items</span></div></div>
+    <div class="profile-insights"><h4>Collection breakdown</h4><div id="profile-breakdown"></div><h4>Top genres</h4><div id="profile-genres" class="genre-tags"></div></div><button class="app-pill" type="button" id="profile-edit">Edit Profile</button>
+    <a class="app-pill" href="@Url.Action("Login","Account")" id="profile-logout">Log out</a>
+    <p role="status" id="profile-status"></p>
+  </div>
+</section>
+<section id="settings-view" class="app-screen" hidden aria-label="Settings">
+  <div class="screen-heading"><h2>Settings</h2></div>
+  <div class="pixel-card settings-card"><h3>Appearance</h3><label for="theme-select">Room theme</label><select id="theme-select"><option>Default</option><option>Gamer</option><option>Otaku</option><option>Cinephile</option></select></div>
+  <div class="pixel-card settings-card"><h3>Linked Accounts</h3><p>Steam and Firebase are not connected in this preview.</p></div>
+</section>
+</div></main><dialog id="profile-dialog" class="item-dialog" aria-labelledby="profile-dialog-title"><div class="dialog-header"><h2 id="profile-dialog-title">Edit Profile</h2><button type="button" id="profile-close" class="item-close" aria-label="Close profile editor">×</button></div><form id="profile-form"><label>Username<input name="username" maxlength="40" required></label><label>Avatar<input type="file" name="avatar" accept="image/png,image/jpeg,image/webp"></label><label class="reset-avatar"><input type="checkbox" name="resetAvatar">Use default avatar</label><p id="profile-error" role="alert"></p><div class="item-actions"><button type="submit">SAVE</button><button type="button" id="profile-cancel" class="cancel">CANCEL</button></div></form></dialog><dialog id="room-dialog" aria-labelledby="dialog-title"><button class="close" aria-label="Close" type="button">×</button><h2 id="dialog-title"></h2><div id="dialog-content"></div></dialog><dialog id="item-dialog" class="item-dialog" aria-labelledby="item-heading"><div class="dialog-header"><h2 id="item-heading">ITEM DETAILS</h2><button type="button" class="item-close" aria-label="Close item dialog">×</button></div><div id="item-content"></div></dialog>
+<template id="editor-template">
+<form id="item-form">
+ <label> Name <input name="title" required maxlength="100" placeholder="Enter item name"></label>
+ <label> Type <select name="type" required></select></label>
+ <label> Genres <input name="genres" maxlength="150" placeholder="e.g. Adventure, Fantasy"></label>
+ <div>Rating <span class="rating-picker" role="group" aria-label="Rating"></span><input name="rating" type="hidden" value="0"></div>
+ <div class="progress-fields"><label> Status <select name="status"><option value="">Not set</option><option>Planned</option><option>In progress</option><option>Completed</option><option>On hold</option><option>Dropped</option></select></label><label> Progress (%) <input type="number" name="progress" min="0" max="100" step="1" placeholder="Optional"></label></div><label> Notes <textarea name="description" rows="2" maxlength="600" placeholder="Optional notes"></textarea></label>
+ <div class="art-fields"><label> Cover art <input name="cover" type="file" accept="image/png,image/jpeg,image/webp"><small>Optional · JPG, PNG or WebP</small></label><label> Backdrop <input name="backdrop" type="file" accept="image/png,image/jpeg,image/webp"><small>Optional · resized locally</small></label></div>
+ <p id="editor-error" role="alert"></p>
+ <div class="item-actions"><button type="submit" class="accept">ACCEPT</button><button type="button" class="cancel">CANCEL</button></div>
+</form></template>
+<script src="~/js/collections.js" asp-append-version="true"></script><script src="~/js/preview.js" asp-append-version="true"></script></body></html>

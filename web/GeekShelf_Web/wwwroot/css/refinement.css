@@ -1,0 +1,48 @@
+/* GeekShelf 0.5: preserve original furniture, with more restrained room styling. */
+.room[data-theme]{--wall-tint:#bcb0a33b;--floor-tint:#bfa99010;--room-trim:#75665c}
+.room[data-theme=Gamer]{--wall-tint:#58477799;--floor-tint:#51436780;--room-trim:#544762}
+.room[data-theme=Otaku]{--wall-tint:#eac8b49c;--floor-tint:#b98c6780;--room-trim:#99775f}
+.room[data-theme=Cinephile]{--wall-tint:#8b536aa6;--floor-tint:#5149588c;--room-trim:#6b4c55}
+.room[data-theme] .room-part{
+ background-color:transparent;background-blend-mode:normal;
+ background-image:linear-gradient(to bottom,var(--wall-tint) 0 18.2%,var(--floor-tint) 18.2% 100%),url('../assets/room_area_2.webp');
+ background-size:100% 100%;background-repeat:no-repeat;
+}
+.room-part::before{inset:18.2% 0 0;border-top:4px solid var(--room-trim);background:repeating-linear-gradient(90deg,transparent 0 84px,#30261d18 84px 86px);z-index:0}
+.room-part::after{box-shadow:inset 0 -12px 40px #3025231a}
+.room-window{position:absolute;z-index:1;left:48%;top:2.5%;height:14%;aspect-ratio:1/1;background:url('../assets/room_area_1.webp') 47.53% 1.37%/380.51% 923.08% no-repeat;image-rendering:pixelated;filter:drop-shadow(2px 3px #40332c44)}
+.room-body .room-toolbar{background:#c6b8ad;padding:12px 18px;border-bottom:2px solid #78675d}
+.room-toolbar .room-theme-control{display:flex;align-items:center;gap:8px;font-size:20px;color:#392d28}
+.room-theme-control select{font:inherit;background:#f8eee6;color:#392d28;padding:6px 9px;border:1px solid #8c7769;border-radius:6px}
+.room-part .furniture{height:36%;width:auto;aspect-ratio:577/1154;filter:drop-shadow(3px 5px 0 #30221933)}
+.room-part .furniture img{object-fit:contain;image-rendering:pixelated}
+.room-part .desk{left:8%;top:16%;height:30%;width:39%;aspect-ratio:auto}
+.room-part .wood{left:7%;top:51%;height:40%;width:34%;aspect-ratio:auto}
+.room-part .metal{left:auto;right:7%;top:49%;height:41%;width:39%;aspect-ratio:auto}
+.room-part .anime{left:10%;top:4%;height:39%;width:32%;aspect-ratio:auto}
+.room-part .manga{left:auto;right:10%;top:4%;height:39%;width:32%;aspect-ratio:auto}
+.room-part .movies{left:34%;top:50%;height:40%;width:32%;aspect-ratio:auto}
+.room-part .furniture .furniture-label,.room-part .desk>span{bottom:-12px;padding:5px 9px;font-size:clamp(15px,1.3vw,20px);gap:6px;background:#342b2ae6;border:1px solid #e0cbb280;border-radius:5px;box-shadow:0 2px 0 #201a1a40;line-height:1}
+.furniture-count{background:#f0dfc8;color:#3b2e29;border-radius:3px;min-width:18px;padding:1px 5px}
+.room-part .furniture:hover,.room-part .furniture:focus-visible{filter:brightness(1.12) drop-shadow(0 0 5px #f5d8d5)}
+/* The collection itself uses full covers; unillustrated entries use a title card. */
+.cover-art.cover-placeholder{background:linear-gradient(155deg,#59476b,#2c2539);flex-direction:column;gap:7px;padding:7px;border:1px solid #a992bd80}
+.cover-art.cover-placeholder::before{display:none}
+.cover-type{font-size:clamp(9px,1.1vw,15px);color:#e9d9f3;letter-spacing:.05em;text-transform:uppercase}
+.cover-art.cover-placeholder .cover-text{padding:0;text-transform:none;color:#fff2e9}
+.shelf-rows.grid-mode{grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:14px;background:#392b38;padding:18px}
+.shelf-rows.grid-mode .shelf-cover{height:auto;max-height:none;aspect-ratio:auto;display:flex;flex-direction:column;overflow:hidden;border:1px solid #a68caa;border-radius:5px;background:#211b2c;box-shadow:0 2px 5px #1b110a80}
+.grid-mode .shelf-cover .cover-art{aspect-ratio:2/3;height:auto}
+.grid-caption{display:block;padding:8px 6px;font-size:19px;color:#f7eaf5;line-height:1.05;text-align:left;overflow-wrap:anywhere}
+.shelf-rows.grid-mode .shelf-cover:hover,.shelf-rows.grid-mode .shelf-cover:focus-visible{transform:translateY(-3px)}
+.collection-tools{gap:8px}.collection-tools input{min-width:160px}
+.room-body .sidebar .nav-buttons button,.room-body .sidebar .nav-profile{border-width:2px;box-shadow:0 2px 0 #51287950}
+.room-body .sidebar .nav-buttons button[aria-current=page]{box-shadow:0 3px 0 #442280}
+.wish-card{transition:transform .15s,box-shadow .15s}.wish-card:hover{transform:translateY(-2px);box-shadow:0 4px 0 #452b6c}
+.profile-card{border-radius:10px;box-shadow:0 4px 0 #492c75}
+@container (max-width:700px){
+ .room-toolbar .room-theme-control{order:3}
+ .room-part .furniture .furniture-label,.room-part .desk>span{font-size:16px;padding:5px 7px}
+ .room-part .desk{left:5%;width:43%}.room-part .wood{left:5%;width:36%}.room-part .metal{right:5%;width:43%}
+}
+@media(max-width:480px){.room-toolbar>div{flex-basis:100%}.room-toolbar .room-theme-control{font-size:17px}.collection-tools select{max-width:48%}.shelf-rows.grid-mode{grid-template-columns:repeat(2,minmax(0,1fr));padding:10px;gap:10px}}

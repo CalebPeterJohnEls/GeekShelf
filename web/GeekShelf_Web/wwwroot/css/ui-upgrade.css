@@ -1,0 +1,168 @@
+/* GeekShelf web UI upgrade — layout, spacing, states and accessibility.
+   Colours, fonts and room artwork are unchanged; this file loads last. */
+
+:root{
+  --radius:14px;--radius-sm:10px;
+  --shadow-soft:0 6px 18px #2a124d30;
+  --shadow-lift:0 10px 24px #2a124d45;
+  --ease:cubic-bezier(.2,.7,.2,1);
+}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+h1,h2,h3{text-wrap:balance}
+
+/* ---------- Accessibility ---------- */
+:focus-visible{outline:3px solid #fff;outline-offset:3px;box-shadow:0 0 0 6px var(--accent,#4b3f9e)}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #fff;outline-offset:3px;box-shadow:0 0 0 6px var(--accent,#4b3f9e)}
+.skip-link{position:fixed;left:12px;top:-80px;z-index:100;background:#4b3f9e;color:#fff;border:2px solid #fff;border-radius:999px;padding:8px 18px;font-size:22px;text-decoration:none;transition:top .2s var(--ease)}
+.skip-link:focus{top:12px}
+button,.app-pill,select,summary{touch-action:manipulation}
+button:disabled{cursor:not-allowed}
+
+/* ---------- Navigation ---------- */
+.room-body .sidebar{box-shadow:6px 0 24px #2a124d55}
+.room-body .sidebar .nav-buttons{gap:10px}
+.room-body .sidebar .nav-buttons button,.room-body .sidebar .nav-profile{
+  border-radius:var(--radius);min-height:52px;
+  transition:transform .15s var(--ease),filter .15s,background-color .15s,box-shadow .15s}
+.room-body .sidebar .nav-buttons button:hover,.room-body .sidebar .nav-profile:hover{transform:translateX(3px);filter:brightness(1.07)}
+.room-body .sidebar .nav-buttons button:active{transform:translateX(1px) scale(.98)}
+.room-body .sidebar .nav-buttons button[aria-current=page]{position:relative}
+.room-body .sidebar .nav-buttons button[aria-current=page]::after{content:"";position:absolute;right:10px;top:50%;width:9px;height:9px;margin-top:-4px;border-radius:50%;background:#fff}
+.room-body .nav-compact .sidebar .nav-buttons button[aria-current=page]::after{display:none}
+.room-body .nav-logout{border-radius:var(--radius-sm);padding:8px;color:#fff;transition:background-color .15s}
+.room-body .nav-logout:hover{background:#ffffff26}
+
+/* ---------- Header ---------- */
+.workspace-header{box-shadow:0 4px 14px #2a124d40;min-height:68px}
+.workspace-header h1{letter-spacing:.02em;font-size:34px}
+#sidebar-toggle,.header-action{transition:background-color .15s,transform .15s}
+#sidebar-toggle{border-radius:var(--radius-sm)}
+#sidebar-toggle:hover{background:#fff;transform:scale(1.05)}
+.header-action{border-radius:var(--radius-sm)}
+.header-action:hover{background:#ffffff22}
+
+/* ---------- Pills / buttons ---------- */
+.app-pill{min-height:44px;padding:8px 22px;box-shadow:0 3px 0 #2d1f66;transition:transform .15s var(--ease),box-shadow .15s,background-color .15s}
+.app-pill:hover{transform:translateY(-2px);box-shadow:0 5px 0 #2d1f66}
+.app-pill:active{transform:translateY(2px);box-shadow:0 1px 0 #2d1f66}
+
+/* ---------- Room ---------- */
+.room-toolbar{gap:12px;padding:14px 22px;box-shadow:0 3px 10px #2a124d30;position:relative;z-index:5}
+.room-toolbar strong{letter-spacing:.02em}
+.room-theme-control select{min-height:40px;border-radius:var(--radius-sm);cursor:pointer}
+.room-part .furniture{transition:transform .2s var(--ease),filter .2s;cursor:pointer;transform-origin:50% 100%}
+.room-part .furniture:hover,.room-part .furniture:focus-visible{transform:translateY(-5px) scale(1.02)}
+.room-part .furniture .furniture-label,.room-part .desk>span{border-radius:8px;transition:background-color .2s}
+.room-part .furniture:hover .furniture-label,.room-part .desk:hover>span{background:#4b3f9e}
+.furniture-count:empty{display:none}
+.room-switch{gap:6px}
+.room-switch button{border-radius:999px;min-height:40px;padding:6px 20px;transition:background-color .15s}
+
+/* ---------- Collection view ---------- */
+.collection-toolbar{padding:10px 12px;background:#00000026;border-radius:var(--radius);gap:10px}
+.collection-toolbar button,.collection-toolbar select,.pagination button{
+  min-height:44px;border-radius:var(--radius-sm);border-width:2px;cursor:pointer;
+  transition:transform .15s var(--ease),background-color .15s,box-shadow .15s}
+.collection-toolbar button:hover,.pagination button:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 3px 0 #6b1a91}
+.collection-tools{padding:6px 0 0}
+.collection-tools input,.collection-tools select,.wishlist-tools input,.wishlist-tools select{min-height:44px;border-radius:var(--radius-sm);transition:border-color .15s,box-shadow .15s}
+.collection-tools input:focus,.wishlist-tools input:focus,.collection-tools select:focus,.wishlist-tools select:focus{border-color:#8518b2}
+.cabinet{border-radius:6px}
+.shelf-cover{cursor:pointer;border-radius:3px}
+.shelf-footer{padding:8px 10px}
+#collection-status:empty,#wishlist-status:empty,#profile-status:empty{display:none}
+#collection-status,#wishlist-status{background:#00000033;border-radius:var(--radius-sm);padding:8px 14px;width:fit-content}
+
+/* ---------- Screens, cards ---------- */
+.app-screen{padding:clamp(22px,4vw,56px) clamp(16px,4vw,56px)}
+.screen-heading{align-items:center}
+.screen-heading h2{letter-spacing:.02em;text-shadow:2px 3px #3a1a7a66}
+.pixel-card,.wish-card,.wish-empty{border-radius:var(--radius);border-width:2px;box-shadow:var(--shadow-soft)}
+.settings-card,.profile-card{padding:clamp(18px,3vw,30px)}
+.settings-card select{min-height:44px;border-radius:var(--radius-sm);cursor:pointer}
+.wish-card{cursor:pointer;transition:transform .18s var(--ease),box-shadow .18s,background-color .18s}
+.wish-card:hover{transform:translateY(-3px);box-shadow:var(--shadow-lift)}
+.wish-card .cover-art{border-radius:var(--radius-sm);overflow:hidden}
+.wish-card .wish-open{border-radius:999px;white-space:nowrap}
+.wish-empty{border-style:dashed;border-color:#7b3fe4;background:#ffffffee;line-height:1.2}
+.wishlist-tools{background:#00000026;border-radius:var(--radius);padding:10px 12px}
+
+/* Profile */
+.profile-avatar{box-shadow:0 0 0 6px #ffffff55,var(--shadow-soft)}
+.profile-heading{box-shadow:0 3px 0 #2d1f66}
+.profile-counts{border:0;gap:12px;padding:0;margin:4px 0 6px}
+.profile-counts div{background:#f4ecff;border:2px solid #d9c5f6;border-radius:var(--radius);padding:14px 8px}
+.breakdown-row progress,.detail-progress progress{border-radius:999px;overflow:hidden}
+.genre-tag{border-radius:999px;padding:3px 12px}
+
+/* ---------- Dialogs ---------- */
+dialog{border-radius:var(--radius)}
+dialog::backdrop{background:#170c25b3;backdrop-filter:blur(3px)}
+dialog[open]{animation:dialog-in .22s var(--ease)}
+dialog[open]::backdrop{animation:fade-in .22s ease}
+@keyframes dialog-in{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes fade-in{from{opacity:0}to{opacity:1}}
+.room-body .item-dialog{border-radius:var(--radius);overflow:auto;box-shadow:0 0 0 6px #ffffff33,var(--shadow-lift)}
+.item-dialog .dialog-header{border-radius:0}
+.item-dialog button.item-close{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;transition:background-color .15s}
+.item-dialog button.item-close:hover{background:#ffffff26}
+.room-body .item-dialog button:not(.item-close):not(.rating-picker button){min-height:44px;padding:8px 20px;transition:transform .15s var(--ease),filter .15s}
+.item-dialog button:not(.item-close):hover{transform:translateY(-1px);filter:brightness(1.1)}
+#item-form input:not([type=hidden]),#item-form select,#item-form textarea,#profile-form input:not([type=checkbox]){border-radius:var(--radius-sm);min-height:44px;transition:border-color .15s,box-shadow .15s}
+#item-form input:focus,#item-form select:focus,#item-form textarea:focus,#profile-form input:focus{border-color:#7b3fe4}
+#item-form textarea{min-height:90px}
+.item-actions{position:sticky;bottom:0;background:linear-gradient(transparent,#fff 35%);padding-top:14px;margin-bottom:-4px}
+.item-dialog .rating-picker button{min-width:40px;min-height:40px}
+.detail-cover,.detail-backdrop{border-radius:var(--radius-sm)}
+.detail-backdrop{border-radius:0}
+.detail-progress{border-radius:var(--radius-sm)}
+#editor-error:not(:empty),#profile-error:not(:empty){background:#fbe4e4;border:2px solid #c85a5a;border-radius:var(--radius-sm);padding:8px 12px}
+#room-dialog{border-radius:var(--radius)}
+#room-dialog .close{width:44px;height:44px;border-radius:50%}
+#room-dialog .close:hover{background:#ffffff22}
+
+/* ---------- Login / register ---------- */
+.auth-form input{transition:border-color .15s,box-shadow .15s,background-color .15s}
+.auth-form input:focus{outline:none;border-color:#fff;background:#fff0fb;box-shadow:0 0 0 5px #ffffff66}
+.auth-form input:focus-visible{outline:none;box-shadow:0 0 0 5px #ffffff88}
+.pill{transition:transform .15s var(--ease),background-color .15s,box-shadow .15s;box-shadow:0 4px 0 #4a0f68}
+.pill:hover{transform:translateY(-2px);box-shadow:0 6px 0 #4a0f68}
+.pill:active{transform:translateY(3px);box-shadow:0 1px 0 #4a0f68}
+.text-button{border-radius:8px;padding:4px 8px}
+.text-button:hover,.demo-note button:hover{opacity:.8}
+.reveal{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;right:8px}
+.reveal:hover{background:#78309c22}
+.demo-note{backdrop-filter:blur(6px);font-size:19px;padding:8px 12px}
+.demo-note button{min-height:36px;padding:0 8px}
+#notice{color:#ffd6f7}
+
+/* ---------- Responsive ---------- */
+@media(max-width:800px){
+  .room-toolbar{padding:12px}
+  .room-toolbar>div{flex-basis:100%}
+  .collection-toolbar button,.collection-toolbar select{flex:1 1 auto}
+  .collection-toolbar label{display:none}
+  .profile-counts{grid-template-columns:1fr 1fr}
+  .item-actions button{flex:1 1 auto}
+  .skip-link{font-size:20px}
+}
+@media(max-width:700px){
+  .auth{min-height:max(100svh,900px)}
+  .auth-form input{font-size:24px}
+}
+@media(max-width:420px){
+  .wish-card{grid-template-columns:56px minmax(0,1fr)}
+  .wish-card .wish-open{grid-column:2;justify-self:start}
+  .breakdown-row{grid-template-columns:80px 1fr 24px;font-size:19px}
+}
+@media(hover:none){
+  .room-part .furniture:hover{transform:none}
+  .wish-card:hover,.app-pill:hover,.pill:hover{transform:none}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+@media print{
+  .sidebar,.workspace-header,.room-toolbar,.collection-toolbar,.skip-link{display:none!important}
+}

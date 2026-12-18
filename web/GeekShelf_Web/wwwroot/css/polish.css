@@ -1,0 +1,70 @@
+/* v0.4 — original GeekShelf assets, richer room and useful browsing controls */
+.room-body .room-layout.nav-compact{grid-template-columns:76px minmax(0,1fr)}
+.room-body .nav-compact .sidebar{width:76px;padding:14px 8px;gap:12px;align-items:center}
+.room-body .nav-compact .sidebar .nav-logo{width:55px;height:70px;margin-top:20px}
+.room-body .nav-compact .sidebar .nav-buttons{gap:14px}
+.room-body .nav-compact .sidebar .nav-buttons button{justify-content:center;padding:8px 2px;width:100%}
+.room-body .nav-compact .sidebar .nav-label,.room-body .nav-compact #nav-name{display:none}
+.room-body .nav-compact .nav-profile{padding:5px!important;justify-content:center}
+.room-body .nav-compact #logout{font-size:28px}
+.header-action{margin-left:auto;display:flex;align-items:center;gap:8px;background:transparent;color:white;font-size:21px;border:2px solid #ba9ff4;border-radius:7px;padding:7px 12px;white-space:nowrap}
+.header-action[aria-pressed=true]{background:#7958bc}
+.room-toolbar{background:#b7a79a;border-bottom-color:#69564a}
+.room-body .room-panels{min-height:clamp(550px,calc(100svh - 155px),900px)}
+.room-part::before{content:"";position:absolute;z-index:-1;inset:19% 0 0;pointer-events:none;background:repeating-linear-gradient(0deg,transparent 0 44px,#46362b12 44px 46px),repeating-linear-gradient(90deg,#e9cab00a 0 85px,#33221c0d 85px 87px)}
+.room-part::after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 42px #37271926;z-index:4}
+.room-part .furniture{z-index:2;height:35%;width:auto;aspect-ratio:1/2;overflow:visible}
+.room-part .furniture img{display:block;width:100%;height:100%;object-fit:fill}
+.room-part .games{left:62%;top:1%;height:35%}
+.room-part .anime{left:5%;top:1%;height:35%}
+.room-part .manga{left:auto;right:5%;top:1%;height:35%}
+.room-part .desk{left:4%;top:12%;height:29%;aspect-ratio:1008/1042}
+.room-part .wood{left:2%;top:46%;height:41%;aspect-ratio:1036/1800}
+.room-part .metal{right:2%;top:43%;height:40%;aspect-ratio:816/1154}
+.room-part .furniture .furniture-label,.room-part .desk>span{position:absolute;left:50%;right:auto;bottom:-13px;transform:translateX(-50%);white-space:nowrap;font-size:18px;display:flex;align-items:center;justify-content:center;gap:6px;padding:5px 7px;border:2px solid #bca28c;background:#30241fe8;box-shadow:2px 2px #261a1660;max-width:none;pointer-events:none;opacity:1}
+.furniture-count{background:#f2d4aa;color:#392513;padding:0 5px;font-size:16px;min-width:20px}
+.collection-tools,.wishlist-tools{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.collection-tools{flex-basis:100%;padding-top:4px}
+.collection-tools input,.collection-tools select,.wishlist-tools input,.wishlist-tools select{font:inherit;font-size:20px;padding:7px 10px;background:#fff4fb;color:#32213e;border:2px solid #633594;border-radius:6px;min-width:0}
+.collection-tools input,.wishlist-tools input{flex:1;min-width:130px}
+#collection-grid[aria-pressed=true]{background:#4b3f9e;color:#fff}
+.shelf-cover{height:clamp(92px,12vh,150px);transition:transform .2s ease,box-shadow .2s}
+.shelf-cover:hover,.shelf-cover:focus-visible{transform:translateY(-8px) scale(1.03);box-shadow:5px 7px #1b110a88}
+.shelf-rows.grid-mode{display:grid;grid-template-columns:repeat(auto-fill,minmax(125px,1fr));grid-template-rows:none;align-content:start;gap:15px;background:#4d3327;padding:16px}
+.shelf-rows.grid-mode .shelf-row{display:contents}
+.shelf-rows.grid-mode .shelf-cover{width:100%;height:auto;aspect-ratio:2/3}
+.wishlist-tools{max-width:900px;margin:0 auto 15px;font-size:24px;color:white}
+.wish-card .wish-open{background:#f1e4fb;padding:7px 12px;border:2px solid #4b3f9e;border-radius:7px}
+.wish-card .wish-info strong{font-size:29px;font-weight:400;line-height:1.1}
+.wish-card .wish-info .wish-state{color:#57418d;font-size:19px}
+.room-body .item-dialog{width:min(860px,95vw)}
+.detail-backdrop{height:clamp(120px,25vw,220px);margin:-20px -20px 18px;background:linear-gradient(120deg,#4b375e,#7d6590);border:0;color:#fff;position:relative}
+.detail-backdrop img{position:absolute;inset:0;object-fit:cover}
+.detail-cover{box-shadow:3px 4px #2c211b55;max-width:100%;align-self:start}
+.detail-info h3{font-size:clamp(30px,4vw,42px)}
+.detail-meta{color:#6b586d;font-size:20px}
+.detail-progress{display:grid;gap:6px;background:#eee8f4;border:2px solid #b6a4cb;padding:10px;margin:12px 0}
+.detail-progress progress{width:100%;height:14px;accent-color:#7046bb}
+.detail-notes{white-space:pre-wrap}
+.progress-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.profile-card{width:min(100%,680px)}
+.profile-insights{width:100%;text-align:left;display:grid;gap:9px;border-bottom:2px solid #cfc1d7;padding-bottom:14px}
+.profile-insights h4{margin:8px 0 0;color:#4b3f9e;font-size:23px;font-weight:400}
+#profile-breakdown{display:grid;gap:6px}.breakdown-row{display:grid;grid-template-columns:110px 1fr 30px;align-items:center;gap:8px;font-size:21px}.breakdown-row progress{width:100%;height:12px;accent-color:#8157d0}.genre-tags{display:flex;flex-wrap:wrap;gap:7px}.genre-tag{border:2px solid #b7a0d0;background:#f0e6fb;border-radius:8px;padding:3px 8px;font-size:20px;color:#4e3870}
+@media(max-width:800px){.room-body .room-layout.nav-compact{display:block}.room-body .nav-compact .sidebar{width:min(250px,80vw)}.focus-label{display:none}.header-action{padding:6px 10px}.room-part .furniture .furniture-label,.room-part .desk>span{font-size:16px}.room-part .games{left:auto;right:2%;height:32%}.room-part .manga{height:32%;right:2%}.room-part .anime{height:32%;left:2%}.room-part .desk{height:26%;left:1%}.room-part .metal{height:33%;right:1%}.room-part .wood{height:35%;left:1%}.shelf-cover{height:auto}.collection-tools select{max-width:48%}.collection-tools input{flex-basis:100%}.wishlist-tools input{flex-basis:100%}.wish-card .wish-open{font-size:16px;padding:5px}.wish-card .wish-info strong{font-size:23px}.item-detail-grid{grid-template-columns:minmax(90px,33%) minmax(0,1fr)}.progress-fields{grid-template-columns:1fr}.breakdown-row{grid-template-columns:94px 1fr 26px}}
+@media(prefers-reduced-motion:reduce){.room-body *{scroll-behavior:auto!important;transition:none!important}}
+.room-body .room{container-type:inline-size}
+@container (max-width: 700px){
+ .room-switch{display:flex;gap:8px;justify-content:center;background:#948479;padding:6px}
+ .room-switch button{font:inherit;font-size:21px;padding:5px 14px;border:2px solid #53423b;background:#d5c5b9;color:#382b26}
+ .room-switch button[aria-pressed=true]{background:#4b3f9e;color:#fff;border-color:#fff}
+ .room-panels{grid-template-columns:1fr;min-height:580px}
+ .room-panels[data-page="1"] .second-room,.room-panels[data-page="2"] .first-room{display:none}
+}
+@container (min-width: 701px){
+ .room-panels{grid-template-columns:1fr 1fr}
+}
+@container (min-width: 701px){
+ .room-switch{display:none}
+ .room-panels[data-page="1"] .second-room,.room-panels[data-page="2"] .first-room{display:block}
+}
