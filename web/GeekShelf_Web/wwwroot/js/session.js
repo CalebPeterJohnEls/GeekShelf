@@ -1,4 +1,5 @@
 import "./cloud.js";
+import "./import.js";
 import { auth, db } from "./firebase-config.js";
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js";
 import { ref, get } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-database.js";

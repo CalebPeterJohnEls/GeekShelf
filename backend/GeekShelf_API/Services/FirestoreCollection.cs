@@ -24,6 +24,38 @@ public class FirestoreCollection(HttpClient http)
     public async Task<JsonObject> CreateAsync(string token, string userId, ItemRequest item) =>
         Flatten((await SendAsync(token, HttpMethod.Post, Items, Document(userId, item)))!);
 
+    public Task CreateImportedAsync(string token, string userId, ImportedGame game, string platform)
+    {
+        var body = Document(userId, new ItemRequest(MediaType.GAME, game.Title, game.ExternalId, game.ImageUrl, 0, "", null, 0, "", "", null));
+        var fields = body["fields"]!.AsObject();
+        fields["platform"] = Text(platform);
+        foreach (var (name, value) in Stats(game)) fields[name] = value!.DeepClone();
+        return SendAsync(token, HttpMethod.Post, Items, body);
+    }
+
+    // Writes only the stats, so ratings, notes and shelf stay as they are
+    public Task RefreshImportedAsync(string token, string id, ImportedGame game)
+    {
+        var fields = Stats(game);
+        if (fields.Count == 0) return Task.CompletedTask;
+        var mask = string.Join("&", fields.Select(x => $"updateMask.fieldPaths={x.Key}"));
+        return SendAsync(token, HttpMethod.Patch, $"{Items}/{id}?{mask}&currentDocument.exists=true", new JsonObject { ["fields"] = fields });
+    }
+
+    private static JsonObject Stats(ImportedGame game)
+    {
+        var fields = new JsonObject();
+        if (game.Minutes > 0) fields["playtimeMinutes"] = new JsonObject { ["integerValue"] = game.Minutes.ToString() };
+        if (game.Progress is { } progress) fields["progress"] = Number(progress);
+        if (game.Genres != "") fields["genres"] = Text(game.Genres);
+        if (game.Achievements != "") fields["achievements"] = Text(game.Achievements);
+        if (game.LastPlayed != "") fields["lastPlayed"] = Text(game.LastPlayed);
+        if (game.Backdrop != "") fields["backdropUrl"] = Text(game.Backdrop);
+        if (game.Status != "") fields["status"] = Text(game.Status);
+        if (game.NewCover != "") fields["imageUrl"] = Text(game.NewCover);
+        return fields;
+    }
+
     public async Task<JsonObject> UpdateAsync(string token, string userId, string id, ItemRequest item)
     {
         var body = Document(userId, item);

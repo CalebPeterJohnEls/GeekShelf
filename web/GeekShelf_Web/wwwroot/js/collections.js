@@ -160,6 +160,10 @@
     else backdrop.textContent=item.type;
     const grid=el('div',undefined,'item-detail-grid'),art=el('div',undefined,'detail-cover');art.append(cover(item));
     const info=el('div',undefined,'detail-info');info.append(el('h3',item.title),el('p',[item.type,item.genres].filter(Boolean).join(' · '),'detail-meta'));
+    const minutes=Number(item.playtimeMinutes)||0;
+    const stats=[item.platform,minutes&&(minutes<60?minutes+' min':Math.round(minutes/60)+' hours')+' played',
+      item.achievements&&item.achievements+(item.platform==='PSN'?' trophies':' achievements'),item.lastPlayed&&'Last played '+item.lastPlayed].filter(Boolean).join(' · ');
+    if(stats)info.append(el('p',stats,'detail-meta'));
     const rating=Math.round(Math.max(0,Math.min(5,Number(item.rating)||0)));
     const stars=el('div','★'.repeat(rating)+'☆'.repeat(5-rating),'detail-rating');stars.setAttribute('aria-label',rating+' out of 5 stars');info.append(stars);
     const state=el('div',undefined,'detail-progress');

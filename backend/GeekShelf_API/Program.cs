@@ -18,6 +18,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
 builder.Services.AddHttpClient<FirestoreCollection>(client => client.BaseAddress =
     new Uri($"https://firestore.googleapis.com/v1/projects/{projectId}/databases/(default)/"));
 builder.Services.AddHttpClient();
+builder.Services.AddHttpClient<GameImport>();
 var app = builder.Build();
 if (app.Configuration.GetValue<bool>("UseHttpsRedirection")) app.UseHttpsRedirection();
 app.UseAuthentication();

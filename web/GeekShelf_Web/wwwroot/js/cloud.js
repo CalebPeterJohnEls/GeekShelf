@@ -23,7 +23,8 @@ function toWeb(data) {
   const type = Object.keys(map).find(k => map[k][0] === data.mediaType);
   const art = readArt()[data.id] || {};
   return type && { ...data, type, cloud: true, description: data.comments || '',
-    cover: art.cover || data.imageUrl || '', backdrop: art.backdrop || '' };
+    cover: art.cover || (data.imageUrl || '').replace(/^(http:)?\/\//, 'https://'),
+    backdrop: art.backdrop || data.backdropUrl || '' };
 }
 
 window.gsCloud = {

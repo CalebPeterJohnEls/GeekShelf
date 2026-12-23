@@ -1,0 +1,151 @@
+using System.Net.Http.Headers;
+using System.Text.Json.Nodes;
+using System.Xml;
+
+namespace GeekShelf_API.Services;
+
+public record ImportedGame(string ExternalId, string Title, string ImageUrl, long Minutes,
+    int? Progress = null, string Genres = "", string Achievements = "", string LastPlayed = "",
+    string Backdrop = "", string Status = "", string NewCover = "");
+
+public class GameImport(HttpClient http, IConfiguration config)
+{
+    private static string S(JsonNode? n) => n?.ToString() ?? "";
+
+    public async Task<List<ImportedGame>> SteamAsync(string input)
+    {
+        var key = config["STEAM_API_KEY"] ?? throw new InvalidOperationException("STEAM_API_KEY is not set on the API.");
+        var id = input.Trim().TrimEnd('/').Split('/').Last();
+        const string root = "https://api.steampowered.com";
+        if (id.Length != 17 || !id.All(char.IsAsciiDigit))
+        {
+            var found = await http.GetFromJsonAsync<JsonNode>($"{root}/ISteamUser/ResolveVanityURL/v1/?key={key}&vanityurl={Uri.EscapeDataString(id)}");
+            id = S(found?["response"]?["steamid"]);
+            if (id == "") throw new InvalidOperationException("Steam profile not found. Paste your profile link.");
+        }
+        var owned = await http.GetFromJsonAsync<JsonNode>($"{root}/IPlayerService/GetOwnedGames/v1/?key={key}&steamid={id}&include_appinfo=1&include_played_free_games=1");
+        var games = owned?["response"]?["games"]?.AsArray()
+            ?? throw new InvalidOperationException("No games visible. In Steam privacy settings, set Game details to Public.");
+        var list = games.Select(g => new ImportedGame($"steam:{g!["appid"]}", S(g["name"]),
+            $"https://cdn.cloudflare.steamstatic.com/steam/apps/{g["appid"]}/header.jpg",
+            (long?)g["playtime_forever"] ?? 0,
+            Backdrop: $"https://cdn.cloudflare.steamstatic.com/steam/apps/{g["appid"]}/library_hero.jpg",
+            LastPlayed: (long?)g["rtime_last_played"] is > 0 and var t ? DateTimeOffset.FromUnixTimeSeconds(t).ToString("yyyy-MM-dd") : "")).ToList();
+
+        // Newer games have no header at the standard address, so ask the store for the real one
+        var lookups = 0;
+        foreach (var batch in list.Chunk(10).ToList())
+            foreach (var game in await Task.WhenAll(batch.Select(async game =>
+            {
+                using var head = await http.SendAsync(new HttpRequestMessage(HttpMethod.Head, game.ImageUrl));
+                if (head.IsSuccessStatusCode || Interlocked.Increment(ref lookups) > 40) return game;
+                var app = game.ExternalId[6..];
+                using var details = await http.GetAsync($"https://store.steampowered.com/api/appdetails?appids={app}");
+                if (!details.IsSuccessStatusCode) return game;
+                var url = S((await details.Content.ReadFromJsonAsync<JsonNode>())?[app]?["data"]?["header_image"]);
+                return url == "" ? game : game with { ImageUrl = url };
+            })))
+                list[list.FindIndex(x => x.ExternalId == game.ExternalId)] = game;
+
+        // Achievements take one request per game, so only the 100 most played are checked
+        var top = list.Where(g => g.Minutes > 0).OrderByDescending(g => g.Minutes).Take(100).ToList();
+        foreach (var batch in top.Chunk(10))
+        {
+            var results = await Task.WhenAll(batch.Select(async game =>
+            {
+                using var response = await http.GetAsync($"{root}/ISteamUserStats/GetPlayerAchievements/v1/?key={key}&steamid={id}&appid={game.ExternalId[6..]}");
+                if (!response.IsSuccessStatusCode) return game;
+                var all = (await response.Content.ReadFromJsonAsync<JsonNode>())?["playerstats"]?["achievements"]?.AsArray();
+                if (all is null || all.Count == 0) return game;
+                var done = all.Count(a => (int?)a?["achieved"] == 1);
+                return game with { Progress = done * 100 / all.Count, Achievements = $"{done}/{all.Count}" };
+            }));
+            foreach (var game in results) list[list.FindIndex(g => g.ExternalId == game.ExternalId)] = game;
+        }
+        return list;
+    }
+
+    public async Task<List<ImportedGame>> PsnAsync(string onlineId)
+    {
+        var token = await PsnTokenAsync();
+        const string root = "https://m.np.playstation.com/api";
+        var name = onlineId.Trim();
+        // Direct lookup by PSN ID first; search is only a fallback
+        var profile = await PsnAsync(token, HttpMethod.Get,
+            $"https://us-prof.np.community.playstation.net/userProfile/v1/users/{Uri.EscapeDataString(name)}/profile2?fields=accountId,onlineId");
+        var accountId = S(profile?["profile"]?["accountId"]);
+        if (accountId == "")
+        {
+            var search = await PsnAsync(token, HttpMethod.Post, $"{root}/search/v1/universalSearch",
+                JsonContent.Create(new { searchTerm = name, domainRequests = new[] { new { domain = "SocialAllAccounts" } } }));
+            accountId = S(search?["domainResponses"]?[0]?["results"]?.AsArray()
+                .Select(r => r?["socialMetadata"])
+                .FirstOrDefault(m => S(m?["onlineId"]).Equals(name, StringComparison.OrdinalIgnoreCase))?["accountId"]);
+        }
+        if (accountId == "") throw new InvalidOperationException("PSN ID not found. See the API window for Sony's reply.");
+
+        // Played games give playtime and genres; the trophy list gives progress
+        var played = await PsnAsync(token, HttpMethod.Get, $"{root}/gamelist/v2/users/{accountId}/titles?limit=200");
+        var trophies = await PsnAsync(token, HttpMethod.Get, $"{root}/trophy/v1/users/{accountId}/trophyTitles?limit=800");
+        static string Norm(string s) => new(s.ToLowerInvariant().Where(char.IsLetterOrDigit).ToArray());
+        static int Total(JsonNode? t) => t is JsonObject o ? o.Sum(p => (int?)p.Value ?? 0) : 0;
+        var byTitle = (trophies?["trophyTitles"]?.AsArray() ?? [])
+            .GroupBy(t => Norm(S(t?["trophyTitleName"])))
+            .ToDictionary(x => x.Key, x => x.MaxBy(t => (int?)t?["progress"] ?? 0)!);
+        ImportedGame Trophies(ImportedGame game) => byTitle.TryGetValue(Norm(game.Title), out var t)
+            ? game with { Progress = (int?)t["progress"], Achievements = $"{Total(t["earnedTrophies"])}/{Total(t["definedTrophies"])}" }
+            : game;
+
+        static string Art(JsonNode? images) => new[] { "GAMEHUB_COVER_ART", "BACKGROUND_LAYER_ART", "FOUR_BY_THREE_BANNER" }
+            .Select(type => S((images as JsonArray)?.FirstOrDefault(i => S(i?["type"]) == type)?["url"]))
+            .FirstOrDefault(url => url != "") ?? "";
+
+        var games = (played?["titles"]?.AsArray() ?? []).Select(x => Trophies(new ImportedGame(
+            $"psn:{S(x?["name"])}", S(x?["name"]), S(x?["imageUrl"]),
+            S(x?["playDuration"]) is { Length: > 0 } d ? (long)XmlConvert.ToTimeSpan(d).TotalMinutes : 0,
+            Genres: string.Join(", ", (x?["concept"]?["genres"]?.AsArray() ?? [])
+                .Select(n => System.Globalization.CultureInfo.InvariantCulture.TextInfo.ToTitleCase(S(n).Replace('_', ' ').ToLowerInvariant()))),
+            LastPlayed: S(x?["lastPlayedDateTime"]).Split('T')[0],
+            Backdrop: Art(x?["concept"]?["media"]?["images"])))).ToList();
+        if (games.Count == 0)
+            games = byTitle.Values.Select(t => Trophies(new ImportedGame($"psn:{S(t["trophyTitleName"])}",
+                S(t["trophyTitleName"]), S(t["trophyTitleIconUrl"]), 0))).ToList();
+        return games.Count > 0 ? games
+            : throw new InvalidOperationException("No games visible. Make your games and trophies visible to Anyone on PSN.");
+    }
+
+    private async Task<JsonNode?> PsnAsync(string token, HttpMethod method, string url, HttpContent? body = null)
+    {
+        using var request = new HttpRequestMessage(method, url) { Content = body };
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        request.Headers.AcceptLanguage.ParseAdd("en-US");
+        using var response = await http.SendAsync(request);
+        // A private list answers with an error status
+        if (!response.IsSuccessStatusCode)
+            Console.WriteLine($"PSN {(int)response.StatusCode} {url}\n{await response.Content.ReadAsStringAsync()}");
+        return response.IsSuccessStatusCode ? JsonNode.Parse(await response.Content.ReadAsStringAsync()) : null;
+    }
+
+    // One server-side token serves every user, so they only type their PSN ID
+    private async Task<string> PsnTokenAsync()
+    {
+        var npsso = config["PSN_NPSSO"] ?? throw new InvalidOperationException("PSN_NPSSO is not set on the API.");
+        const string auth = "https://ca.account.sony.com/api/authz/v3/oauth";
+        const string redirect = "com.scee.psxandroid.scecompcall://redirect";
+        using var noRedirect = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false });
+        using var first = new HttpRequestMessage(HttpMethod.Get, $"{auth}/authorize?access_type=offline&client_id=09515159-7237-4370-9b40-3806e67c0891&redirect_uri={Uri.EscapeDataString(redirect)}&response_type=code&scope=psn%3Amobile.v2.core%20psn%3Aclientapp");
+        first.Headers.Add("Cookie", $"npsso={npsso}");
+        using var redirected = await noRedirect.SendAsync(first);
+        var code = System.Web.HttpUtility.ParseQueryString(redirected.Headers.Location?.Query ?? "")["code"]
+            ?? throw new InvalidOperationException("The server's PSN token has expired. Set a new PSN_NPSSO.");
+        using var exchange = new HttpRequestMessage(HttpMethod.Post, $"{auth}/token")
+        {
+            Content = new FormUrlEncodedContent(new Dictionary<string, string>
+                { ["code"] = code, ["redirect_uri"] = redirect, ["grant_type"] = "authorization_code", ["token_format"] = "jwt" })
+        };
+        exchange.Headers.Authorization = new AuthenticationHeaderValue("Basic", "MDk1MTUxNTktNzIzNy00MzcwLTliNDAtMzgwNmU2N2MwODkxOnVjUGprYTV0bnRCMktxc1A=");
+        using var response = await noRedirect.SendAsync(exchange);
+        response.EnsureSuccessStatusCode();
+        return S((await response.Content.ReadFromJsonAsync<JsonNode>())?["access_token"]);
+    }
+}
