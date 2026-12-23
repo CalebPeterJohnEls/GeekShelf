@@ -310,6 +310,18 @@
     items=[...items.filter(i=>!i.cloud),...e.detail];renderRoomCounts();renderProfile();
     if(screen==='collection'||screen==='wishlist')render();
   });
+  // Imported wishlist games are kept in this browser with the rest of the web wishlist
+  window.addEventListener('gs-wishlist',e=>{
+    const have=new Set(items.filter(i=>i.type==='Wishlist').map(i=>i.title.toLowerCase()));
+    const fresh=(e.detail.add||[]).filter(g=>!have.has(g.title.toLowerCase())).map(g=>({id:g.externalId,type:'Wishlist',title:g.title,cover:g.imageUrl,
+      backdrop:g.backdrop||'',description:'',genres:'',status:'Planned',rating:0,progress:null,addedAt:new Date().toISOString()}));
+    // Give earlier imports their backdrop too
+    const art=new Map((e.detail.add||[]).map(g=>[g.externalId,g.backdrop]));
+    items=items.map(i=>!i.backdrop&&art.get(i.id)?{...i,backdrop:art.get(i.id)}:i);
+    save([...items.filter(i=>!(e.detail.remove&&String(i.id).startsWith('steam-wish:'))),...fresh]);
+    e.detail.added=fresh.length;renderRoomCounts();renderProfile();
+    if(screen==='collection'||screen==='wishlist')render();
+  });
   window.addEventListener('gs-items-error',e=>notice(e.detail));
   window.addEventListener('gs-user',e=>{profile=e.detail;renderProfile();});
   function logout(){try{sessionStorage.removeItem('gs-demo-name');}catch{}}

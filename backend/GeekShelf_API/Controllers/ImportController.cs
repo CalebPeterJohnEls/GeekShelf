@@ -24,7 +24,15 @@ public class ImportController(GameImport import, FirestoreCollection store) : Co
         };
     }
 
-    [HttpDelete("{platform:regex(^(steam|psn)$)}")]
+    [HttpPost("steam-wishlist")]
+    public async Task<IActionResult> SteamWishlist(ImportRequest body)
+    {
+        try { return Ok(await import.SteamWishlistAsync(body.Account)); }
+        catch (InvalidOperationException ex) { return Problem(ex.Message, statusCode: 400); }
+        catch (HttpRequestException) { return Problem("Steam wishlist import failed. Try again.", statusCode: 502); }
+    }
+
+    [HttpDelete("{platform:regex(^(steam|psn|xbox)$)}")]
     public async Task<IActionResult> Unlink(string platform)
     {
         var token = Request.Headers.Authorization.ToString()["Bearer ".Length..].Trim();
@@ -39,15 +47,20 @@ public class ImportController(GameImport import, FirestoreCollection store) : Co
         catch (HttpRequestException) { return Problem("Unlinking failed. Try again.", statusCode: 502); }
     }
 
-    [HttpPost("{platform:regex(^(steam|psn)$)}")]
+    [HttpPost("{platform:regex(^(steam|psn|xbox)$)}")]
     public async Task<IActionResult> Import(string platform, ImportRequest body)
     {
         var token = Request.Headers.Authorization.ToString()["Bearer ".Length..].Trim();
         var userId = User.FindFirst("sub")!.Value;
-        var label = platform.ToUpperInvariant() == "PSN" ? "PSN" : "Steam";
+        var label = platform.ToLowerInvariant() switch { "psn" => "PSN", "xbox" => "Xbox", _ => "Steam" };
         try
         {
-            var games = label == "PSN" ? await import.PsnAsync(body.Account) : await import.SteamAsync(body.Account);
+            var games = label switch
+            {
+                "PSN" => await import.PsnAsync(body.Account),
+                "Xbox" => await import.XboxAsync(body.Account),
+                _ => await import.SteamAsync(body.Account)
+            };
             // Match by title too, because the phone app may use different IDs
             static string Norm(object? s) => new((s?.ToString() ?? "").ToLowerInvariant().Where(char.IsLetterOrDigit).ToArray());
             var have = new Dictionary<string, System.Text.Json.Nodes.JsonObject>();

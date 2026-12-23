@@ -65,6 +65,83 @@ public class GameImport(HttpClient http, IConfiguration config)
         return list;
     }
 
+    public async Task<List<ImportedGame>> SteamWishlistAsync(string input)
+    {
+        var key = config["STEAM_API_KEY"] ?? throw new InvalidOperationException("STEAM_API_KEY is not set on the API.");
+        const string root = "https://api.steampowered.com";
+        var id = input.Trim().TrimEnd('/').Split('/').Last();
+        if (id.Length != 17 || !id.All(char.IsAsciiDigit))
+        {
+            var found = await http.GetFromJsonAsync<JsonNode>($"{root}/ISteamUser/ResolveVanityURL/v1/?key={key}&vanityurl={Uri.EscapeDataString(id)}");
+            id = S(found?["response"]?["steamid"]);
+            if (id == "") throw new InvalidOperationException("Steam profile not found. Paste your profile link.");
+        }
+        var wishlist = await http.GetFromJsonAsync<JsonNode>($"{root}/IWishlistService/GetWishlist/v1/?steamid={id}");
+        var apps = wishlist?["response"]?["items"]?.AsArray().Select(i => (long)i!["appid"]!).ToList()
+            ?? throw new InvalidOperationException("No wishlist visible. Check it isn't empty and your Steam profile is Public.");
+        var games = new List<ImportedGame>();
+        foreach (var batch in apps.Chunk(100))
+        {
+            var query = System.Text.Json.JsonSerializer.Serialize(new
+            {
+                ids = batch.Select(appid => new { appid }),
+                context = new { language = "english", country_code = "ZA" },
+                data_request = new { include_assets = true }
+            });
+            var store = await http.GetFromJsonAsync<JsonNode>($"{root}/IStoreBrowseService/GetItems/v1/?input_json={Uri.EscapeDataString(query)}");
+            foreach (var item in store?["response"]?["store_items"]?.AsArray() ?? [])
+            {
+                var format = S(item?["assets"]?["asset_url_format"]);
+                var header = S(item?["assets"]?["header"]);
+                if (S(item?["name"]) == "") continue;
+                games.Add(new ImportedGame($"steam-wish:{item!["appid"]}", S(item["name"]),
+                    format == "" || header == "" ? "" : "https://shared.akamai.steamstatic.com/store_item_assets/" + format.Replace("${FILENAME}", header), 0,
+                    Backdrop: $"https://cdn.cloudflare.steamstatic.com/steam/apps/{item["appid"]}/library_hero.jpg"));
+            }
+        }
+        return games;
+    }
+
+    public async Task<List<ImportedGame>> XboxAsync(string gamertag)
+    {
+        var key = config["OPENXBL_API_KEY"] ?? throw new InvalidOperationException("OPENXBL_API_KEY is not set on the API.");
+        async Task<JsonNode> Get(string path)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, "https://api.xbl.io/v2/" + path);
+            request.Headers.Add("X-Authorization", key);
+            request.Headers.Accept.ParseAdd("application/json");
+            using var response = await http.SendAsync(request);
+            var text = await response.Content.ReadAsStringAsync();
+            if (!response.IsSuccessStatusCode)
+            {
+                Console.WriteLine($"XBOX {(int)response.StatusCode} {path}\n{text}");
+                throw new InvalidOperationException($"OpenXBL returned {(int)response.StatusCode}. See the API window.");
+            }
+            var json = JsonNode.Parse(text)!;
+            return json["content"] ?? json;
+        }
+
+        var people = (await Get($"friends/search?gt={Uri.EscapeDataString(gamertag.Trim())}"))["people"]?.AsArray();
+        var xuid = S(people?.FirstOrDefault()?["xuid"]);
+        if (xuid == "") throw new InvalidOperationException("Gamertag not found.");
+
+        var titles = (await Get($"titles/{xuid}"))["titles"]?.AsArray() ?? [];
+        var games = titles.Where(t => S(t?["type"]) == "Game").Select(t =>
+        {
+            string Https(string url) => url.Replace("http://", "https://");
+            var art = (t!["images"] as JsonArray)?.FirstOrDefault(i => S(i?["type"]) is "SuperHeroArt" or "TitledHeroArt");
+            var earned = (int?)t["achievement"]?["currentAchievements"] ?? 0;
+            var total = (int?)t["achievement"]?["totalAchievements"] ?? 0;
+            return new ImportedGame($"xbox:{S(t["titleId"])}", S(t["name"]), Https(S(t["displayImage"])), 0,
+                Progress: (int?)(double?)t["achievement"]?["progressPercentage"],
+                Achievements: total > 0 ? $"{earned}/{total}" : "",
+                LastPlayed: S(t["titleHistory"]?["lastTimePlayed"]).Split('T')[0],
+                Backdrop: Https(S(art?["url"])));
+        }).ToList();
+        return games.Count > 0 ? games
+            : throw new InvalidOperationException("No games visible. Check the Xbox privacy settings for game history.");
+    }
+
     public async Task<List<ImportedGame>> PsnAsync(string onlineId)
     {
         var token = await PsnTokenAsync();
