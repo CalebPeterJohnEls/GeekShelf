@@ -6,7 +6,7 @@ builder.Services.AddHttpClient("GeekShelfApi", client =>
 {
     client.BaseAddress = new Uri(builder.Configuration["ApiBaseUrl"]
         ?? throw new InvalidOperationException("ApiBaseUrl is missing."));
-    client.Timeout = TimeSpan.FromSeconds(5);
+    client.Timeout = TimeSpan.FromSeconds(15);
 });
 builder.Services.AddScoped<ApiService>();
 var app = builder.Build();

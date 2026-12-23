@@ -1,0 +1,39 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Achievements (existing rule, unchanged)
+    match /users/{userId}/achievements/{achievementId} {
+      allow read: if request.auth != null
+                  && request.auth.uid == userId;
+
+      allow create: if request.auth != null
+                    && request.auth.uid == userId
+                    && achievementId in [
+                      "steam_linked",
+                      "psn_linked"
+                    ]
+                    && request.resource.data.keys().hasOnly(["unlockedAt"])
+                    && request.resource.data.unlockedAt == request.time;
+
+      allow update, delete: if false;
+    }
+
+    // Collection items: each user can only read and write their own
+    match /collectionItems/{itemId} {
+      allow read: if request.auth != null
+                  && resource.data.userId == request.auth.uid;
+
+      allow create: if request.auth != null
+                    && request.resource.data.userId == request.auth.uid;
+
+      allow update, delete: if request.auth != null
+                            && resource.data.userId == request.auth.uid;
+    }
+
+    // Manual wishlists (only needed if you build the Epic/PSN/Xbox lists)
+    match /users/{uid}/wishlist/{doc} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}

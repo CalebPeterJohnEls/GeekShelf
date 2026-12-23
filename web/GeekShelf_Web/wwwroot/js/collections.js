@@ -22,7 +22,7 @@
     ['Orbit Station','TV Show','Science fiction',3],
     ['Neon City Chronicles','Comic','Adventure',4]
   ].map(([title,type,genres,rating],i)=>({id:'sample-'+i,title,type,genres,rating,description:'Fictional sample item for the GeekShelf preview.',cover:'',backdrop:'',color:colors[i%colors.length]}));
-  let items = seed;
+  let items = [];
   let category = 'Games', page = 0;
   const pageSize = 24, rows = 4, columns = 6;
   const view = $('#collection-view'), itemDialog = $('#item-dialog'), content = $('#item-content');
@@ -67,11 +67,11 @@
     if (raw !== null) {
       const parsed=JSON.parse(raw);
       if (!Array.isArray(parsed)) throw new Error('Invalid data');
-      items=parsed.filter(x=>x&&typeof x.title==='string'&&typeof x.id==='string'&&types.includes(x.type));
+      items=parsed.filter(x=>!String(x?.id).startsWith('sample-')&&x&&typeof x.title==='string'&&typeof x.id==='string'&&types.includes(x.type));
     }
   } catch { notice('Local collection data is unavailable; showing sample items.'); }
   function save(next) {
-    try { localStorage.setItem(key,JSON.stringify(next)); items=next; return true; }
+    try { localStorage.setItem(key,JSON.stringify(next.filter(i=>!i.cloud))); items=next; return true; }
     catch { return false; }
   }
   function el(tag, text, cls) {
@@ -83,7 +83,7 @@
   function button(label, cb, cls) {
     const node=el('button',label,cls);node.type='button';node.addEventListener('click',cb);return node;
   }
-  function safeImage(src) {return typeof src==='string' && /^data:image\/(?:jpeg|png|webp);base64,[a-z0-9+/=]+$/i.test(src);}
+  function safeImage(src) {return typeof src==='string' && /^https:\/\//i.test(src) || typeof src==='string' && /^data:image\/(?:jpeg|png|webp);base64,[a-z0-9+/=]+$/i.test(src);}
   function cover(item) {
     const node=el('div',undefined,'cover-art');
     node.style.setProperty('--cover-color',colors.includes(item.color)?item.color:colors[0]);
@@ -180,7 +180,7 @@
     content.append(el('p','Remove "'+item.title+'" from your collection?'));
     const error=el('p','');error.setAttribute('role','alert');
     const actions=el('div',undefined,'item-actions');
-    actions.append(button('DELETE',()=>{if(!save(items.filter(i=>i.id!==id))){error.textContent='Unable to save this change. Please check browser storage.';return;}itemDialog.close();render();notice('Item deleted.');},'danger'),button('CANCEL',()=>details(id),'cancel'));content.append(error,actions);
+    actions.append(button('DELETE',async()=>{try{await window.gsCloud.remove(item);}catch(err){error.textContent=err.message;return;}if(!save(items.filter(i=>i.id!==id))){error.textContent='Unable to save this change. Please check browser storage.';return;}itemDialog.close();render();notice('Item deleted.');},'danger'),button('CANCEL',()=>details(id),'cancel'));content.append(error,actions);
   }
   async function imageData(file, maxWidth, maxHeight){
     if(!file||!file.size)return '';
@@ -199,6 +199,27 @@
     const form=$('#item-form'),f=form.elements;
     for(const type of types){const opt=el('option',type);opt.value=type;f.type.append(opt);}
     f.type.value=original?.type||categories[category][0];f.title.value=original?.title||'';f.genres.value=original?.genres||'';f.description.value=original?.description||'';f.status.value=original?.status||(f.type.value==='Wishlist'?'Planned':'');f.progress.value=original?.progress??'';
+    let picked={};
+    if(!original){
+      const box=el('input'),results=el('div'),message=el('p','');
+      box.type='search';box.placeholder='Search by name';box.setAttribute('aria-label','Search by name');message.setAttribute('role','status');
+      const search=async()=>{
+        const query=box.value.trim();if(!query)return;
+        results.replaceChildren();message.textContent='Searching…';
+        try{
+          const found=await window.gsCloud.search(f.type.value,query);
+          message.textContent=found.length?'':'No results.';
+          for(const r of found)results.append(button(r.title,()=>{
+            picked={externalId:r.externalId,imageUrl:r.imageUrl};
+            f.title.value=r.title;f.genres.value=r.genres;
+            results.replaceChildren();message.textContent='Selected: '+r.title+'. Add your rating and notes, then save.';
+          }));
+        }catch(err){message.textContent=err.message;}
+      };
+      box.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();search();}};
+      f.type.addEventListener('change',()=>{picked={};results.replaceChildren();message.textContent='';});
+      form.prepend(box,button('SEARCH',search),message,results);
+    }
     const picker=form.querySelector('.rating-picker');
     function setRating(n){
       f.rating.value=String(n);
@@ -221,7 +242,9 @@
         const backdropData=await imageData(f.backdrop.files[0],850,480);
         if(!form.isConnected||!itemDialog.open)return;
         const item={...original,id:original?.id||('item-'+(globalThis.crypto?.randomUUID?.()||Date.now()+'-'+Math.random().toString(36).slice(2))),title,type:f.type.value,genres:f.genres.value.trim(),rating:Number(f.rating.value),description:f.description.value.trim(),status:f.status.value||(f.type.value==='Wishlist'?'Planned':''),progress:f.progress.value===''?null:Math.round(Math.min(100,Math.max(0,Number(f.progress.value)||0))),addedAt:original?original.addedAt||'':new Date().toISOString(),cover:coverData||original?.cover||'',backdrop:backdropData||original?.backdrop||'',color:original?.color||colors[items.length%colors.length]};
-        const next=original?items.map(i=>i.id===id?item:i):[...items,item];
+        Object.assign(item,picked);if(picked.imageUrl&&!coverData)item.cover=picked.imageUrl;
+        const stored=await window.gsCloud.save(item,original);item.id=stored.id;
+        const next=original?items.map(i=>i.id===id?stored:i):[...items,stored];
         if(!save(next)){error.textContent='Browser storage is full or unavailable. Try smaller images or remove an item.';return;}
         const target=Object.keys(categories).find(c=>categories[c].includes(item.type));openCollection(target);
         const index=viewItems().findIndex(i=>i.id===item.id);page=Math.floor(index/pageSize);render();itemDialog.close();notice(original?'Item updated.':item.type==='Wishlist'?'Item added to your wishlist.':'Item added to your shelf.');
@@ -234,7 +257,7 @@
   ['#collection-sort','#wishlist-sort','#collection-filter'].forEach(q=>$(q).onchange=()=>{page=0;render();});
   $('#collection-grid').onclick=()=>{gridMode=!gridMode;$('#collection-grid').setAttribute('aria-pressed',String(gridMode));$('#collection-grid').textContent=gridMode?'Shelf view':'Grid view';render();};
   $('#prev-page').onclick=()=>{page--;render();};$('#next-page').onclick=()=>{page++;render();};
-  $('#collection-back').onclick=back;$('#collection-add').onclick=()=>editor();$('#wishlist-add').onclick=()=>editor();$('.item-close').onclick=()=>itemDialog.close();$('#room-dialog .close').onclick=()=>dialog.close();
+  $('#collection-back').onclick=back;$('#collection-add').onclick=()=>editor();$('#wishlist-add').onclick=()=>editor();$('#item-dialog .item-close').onclick=()=>itemDialog.close();$('#room-dialog .close').onclick=()=>dialog.close();
   const themes=['Default','Gamer','Otaku','Cinephile'];
   function theme(t){room.dataset.theme=t;try{localStorage.setItem('gs-demo-theme',t);}catch{}$('#theme-name').textContent=t+' theme';$('#theme-select').value=t;$('#room-theme').value=t;}
   let saved;try{saved=localStorage.getItem('gs-demo-theme');}catch{}theme(themes.includes(saved)?saved:'Default');
@@ -279,6 +302,12 @@
       localStorage.setItem(profileKey,JSON.stringify(next));profile=next;renderProfile();profileDialog.close();$('#profile-status').textContent='Profile saved locally.';
     }catch(error){err.textContent=error.message||'Unable to save profile.';}finally{submit.disabled=false;}
   });
+  window.addEventListener('gs-items',e=>{
+    items=[...items.filter(i=>!i.cloud),...e.detail];renderRoomCounts();renderProfile();
+    if(screen==='collection'||screen==='wishlist')render();
+  });
+  window.addEventListener('gs-items-error',e=>notice(e.detail));
+  window.addEventListener('gs-user',e=>{profile=e.detail;renderProfile();});
   function logout(){try{sessionStorage.removeItem('gs-demo-name');}catch{}}
   $('#logout').onclick=$('#profile-logout').onclick=logout;
   document.querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>{
