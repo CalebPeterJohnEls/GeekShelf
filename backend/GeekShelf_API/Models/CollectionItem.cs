@@ -16,4 +16,5 @@ public record ItemRequest(
     [Range(0, 100000)] int ShelfPosition,
     [StringLength(50)] string? Status,
     [StringLength(500)] string? Genres,
-    [Range(0, 100)] int? Progress);
+    [Range(0, 100)] int? Progress,
+    [StringLength(2000)] string? BackdropUrl = null);

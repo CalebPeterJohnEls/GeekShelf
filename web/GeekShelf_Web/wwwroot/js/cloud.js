@@ -24,10 +24,16 @@ function toWeb(data) {
   const art = readArt()[data.id] || {};
   return type && { ...data, type, cloud: true, description: data.comments || '',
     cover: art.cover || (data.imageUrl || '').replace(/^(http:)?\/\//, 'https://'),
-    backdrop: art.backdrop || data.backdropUrl || '' };
+    backdrop: art.backdrop || data.backdropUrl || art.cover || data.imageUrl || '' };
 }
 
 window.gsCloud = {
+  async details(type, id) {
+    if (!map[type]) return {};
+    const response = await fetch(`/api/search?type=${map[type][0]}&q=x&id=${encodeURIComponent(id)}`,
+      { headers: { Authorization: 'Bearer ' + await auth.currentUser.getIdToken() } });
+    return response.ok ? response.json() : {};
+  },
   async search(type, query) {
     if (!map[type]) throw new Error('Search is not available for this type.');
     const response = await fetch(`/api/search?type=${map[type][0]}&q=${encodeURIComponent(query)}`,
@@ -53,7 +59,8 @@ window.gsCloud = {
       mediaType: target[0], title: item.title, externalId: item.externalId || '',
       imageUrl: item.imageUrl || '', rating: item.rating, comments: item.description,
       shelfId: moved ? target[1] : null, shelfPosition: existing?.shelfPosition || 0,
-      status: item.status, genres: item.genres, progress: item.progress
+      status: item.status, genres: item.genres, progress: item.progress,
+      backdropUrl: /^https:/.test(item.backdrop) && item.backdrop !== item.cover && item.backdrop !== item.imageUrl ? item.backdrop : null
     });
     // Uploaded artwork is too large for Firestore, so it stays in this browser
     const art = readArt();

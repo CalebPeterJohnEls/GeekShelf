@@ -121,9 +121,26 @@ public class GameImport(HttpClient http, IConfiguration config)
             return json["content"] ?? json;
         }
 
-        var people = (await Get($"friends/search?gt={Uri.EscapeDataString(gamertag.Trim())}"))["people"]?.AsArray();
-        var xuid = S(people?.FirstOrDefault()?["xuid"]);
-        if (xuid == "") throw new InvalidOperationException("Gamertag not found.");
+        // Classic gamertags have no suffix; newer ones look like Name#1234
+        var name = gamertag.Trim();
+        var reply = await Get($"search/{Uri.EscapeDataString(name.Split('#')[0])}");
+        var people = reply["people"]?.AsArray();
+        if (people is null || people.Count == 0)
+        {
+            reply = await Get($"friends/search?gt={Uri.EscapeDataString(name)}");
+            people = reply["people"]?.AsArray() ?? reply["profileUsers"]?.AsArray();
+        }
+        // Prefer an exact match, so a similar gamertag is never imported
+        var wanted = name.Replace("#", "");
+        var person = people?.FirstOrDefault(p => S(p?["gamertag"]).Equals(wanted, StringComparison.OrdinalIgnoreCase)
+            || S(p?["uniqueModernGamertag"]).Equals(name, StringComparison.OrdinalIgnoreCase))
+            ?? (people?.Count == 1 ? people[0] : null);
+        var xuid = S(person?["xuid"] ?? person?["id"]);
+        if (xuid == "")
+        {
+            Console.WriteLine($"XBOX no match for {name}\n{reply.ToJsonString()}");
+            throw new InvalidOperationException("Gamertag not found. See the API window for the XBOX line.");
+        }
 
         var titles = (await Get($"titles/{xuid}"))["titles"]?.AsArray() ?? [];
         var games = titles.Where(t => S(t?["type"]) == "Game").Select(t =>

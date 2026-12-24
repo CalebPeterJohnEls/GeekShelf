@@ -22,7 +22,7 @@ public class FirestoreCollection(HttpClient http)
     }
 
     public async Task<JsonObject> CreateAsync(string token, string userId, ItemRequest item) =>
-        Flatten((await SendAsync(token, HttpMethod.Post, Items, Document(userId, item)))!);
+        Flatten((await SendAsync(token, HttpMethod.Post, Items, WithBackdrop(Document(userId, item), item.BackdropUrl)))!);
 
     public Task CreateImportedAsync(string token, string userId, ImportedGame game, string platform)
     {
@@ -58,7 +58,7 @@ public class FirestoreCollection(HttpClient http)
 
     public async Task<JsonObject> UpdateAsync(string token, string userId, string id, ItemRequest item)
     {
-        var body = Document(userId, item);
+        var body = WithBackdrop(Document(userId, item), item.BackdropUrl);
         var fields = body["fields"]!.AsObject();
         // Keep the item's existing shelf and position unless a shelf was sent
         if (item.ShelfId is null) { fields.Remove("shelfId"); fields.Remove("shelfPosition"); }
@@ -96,6 +96,13 @@ public class FirestoreCollection(HttpClient http)
         ["status"] = Text(item.Status),
         ["genres"] = Text(item.Genres),
         ["progress"] = item.Progress is { } p ? Number(p) : new JsonObject { ["nullValue"] = null } } };
+
+    // Only written when there is one, so an update never wipes existing artwork
+    private static JsonObject WithBackdrop(JsonObject document, string? url)
+    {
+        if (!string.IsNullOrEmpty(url)) document["fields"]!["backdropUrl"] = Text(url);
+        return document;
+    }
 
     private static string DefaultShelf(MediaType type) => type switch
     {

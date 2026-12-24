@@ -205,7 +205,7 @@
     f.type.value=original?.type||categories[category][0];f.title.value=original?.title||'';f.genres.value=original?.genres||'';f.description.value=original?.description||'';f.status.value=original?.status||(f.type.value==='Wishlist'?'Planned':'');f.progress.value=original?.progress??'';
     let picked={};
     if(!original){
-      const box=el('input'),results=el('div'),message=el('p','');
+      const box=el('input'),results=el('div',undefined,'search-results'),message=el('p','');
       box.type='search';box.placeholder='Search by name';box.setAttribute('aria-label','Search by name');message.setAttribute('role','status');
       const search=async()=>{
         const query=box.value.trim();if(!query)return;
@@ -213,16 +213,35 @@
         try{
           const found=await window.gsCloud.search(f.type.value,query);
           message.textContent=found.length?'':'No results.';
-          for(const r of found)results.append(button(r.title,()=>{
-            picked={externalId:r.externalId,imageUrl:r.imageUrl};
-            f.title.value=r.title;f.genres.value=r.genres;
+          for(const r of found){const choice=button(r.title,()=>{
+            const choiceData=picked={externalId:r.externalId,imageUrl:r.imageUrl,backdrop:r.backdrop||r.imageUrl};
+              window.gsCloud.details(f.type.value,r.externalId).then(d=>{
+                if(picked!==choiceData)return;
+                if(d.genres&&!f.genres.value)f.genres.value=d.genres;
+                if(d.backdrop)choiceData.backdrop=d.backdrop;
+              }).catch(()=>{});
+            f.title.value=r.title;f.genres.value=r.genres||(f.type.value==='Comic'?'Comics':'');
             results.replaceChildren();message.textContent='Selected: '+r.title+'. Add your rating and notes, then save.';
-          }));
+              if(r.imageUrl){const art=el('img',undefined,'search-art');art.src=r.imageUrl;art.alt=r.title;results.append(art);}
+            });
+            const thumb=el(r.imageUrl?'img':'span',r.imageUrl?undefined:'NO IMAGE','search-thumb');
+            if(r.imageUrl){thumb.src=r.imageUrl;thumb.alt='';thumb.loading='lazy';}
+            choice.prepend(thumb);results.append(choice);}
         }catch(err){message.textContent=err.message;}
       };
       box.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();search();}};
       f.type.addEventListener('change',()=>{picked={};results.replaceChildren();message.textContent='';});
-      form.prepend(box,button('SEARCH',search),message,results);
+      const filters=el('div',undefined,'search-filters');
+      const mark=()=>{for(const chip of filters.children)chip.setAttribute('aria-pressed',String(chip.dataset.type===f.type.value));};
+      for(const [type,label] of [['Game','GAMES'],['Movie','MOVIES'],['TV Show','TV'],['Comic','COMICS'],['Anime','ANIME'],['Manga','MANGA']]){
+        const chip=button(label,()=>{
+          if(![...f.type.options].some(o=>o.value===type)){const opt=el('option',type);opt.value=type;f.type.append(opt);}
+          f.type.value=type;f.type.dispatchEvent(new Event('change',{bubbles:true}));search();
+        });
+        chip.dataset.type=type;filters.append(chip);
+      }
+      f.type.addEventListener('change',mark);mark();
+      form.prepend(filters,box,button('SEARCH',search),message,results);
     }
     const picker=form.querySelector('.rating-picker');
     function setRating(n){
@@ -246,7 +265,7 @@
         const backdropData=await imageData(f.backdrop.files[0],850,480);
         if(!form.isConnected||!itemDialog.open)return;
         const item={...original,id:original?.id||('item-'+(globalThis.crypto?.randomUUID?.()||Date.now()+'-'+Math.random().toString(36).slice(2))),title,type:f.type.value,genres:f.genres.value.trim(),rating:Number(f.rating.value),description:f.description.value.trim(),status:f.status.value||(f.type.value==='Wishlist'?'Planned':''),progress:f.progress.value===''?null:Math.round(Math.min(100,Math.max(0,Number(f.progress.value)||0))),addedAt:original?original.addedAt||'':new Date().toISOString(),cover:coverData||original?.cover||'',backdrop:backdropData||original?.backdrop||'',color:original?.color||colors[items.length%colors.length]};
-        Object.assign(item,picked);if(picked.imageUrl&&!coverData)item.cover=picked.imageUrl;
+        Object.assign(item,picked);if(backdropData)item.backdrop=backdropData;if(picked.imageUrl&&!coverData)item.cover=picked.imageUrl;
         const stored=await window.gsCloud.save(item,original);item.id=stored.id;
         const next=original?items.map(i=>i.id===id?stored:i):[...items,stored];
         if(!save(next)){error.textContent='Browser storage is full or unavailable. Try smaller images or remove an item.';return;}
@@ -338,7 +357,12 @@
   document.querySelectorAll('[data-room-action]').forEach(b=>b.onclick=()=>{
     const action=b.dataset.roomAction;
     if(Object.hasOwn(categories,action)){openCollection(action);return;}
-    if(action==='discover'){category='Games';editor();return;}
+    if(action==='discover'){
+        category='Games';editor();
+        const pc=$('#item-dialog');pc.classList.add('crt');
+        pc.addEventListener('close',()=>pc.classList.remove('crt'),{once:true});
+        pc.querySelector('input[type=search]')?.focus();return;
+      }
     $('#dialog-title').textContent='MY COLLECTIONS';oldContent.replaceChildren();
     const choices=el('div',undefined,'collection-choices');
     Object.keys(categories).filter(t=>t!=='Wishlist').forEach(t=>choices.append(button(t,()=>openCollection(t))));
