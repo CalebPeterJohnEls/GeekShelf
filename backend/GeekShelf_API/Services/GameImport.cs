@@ -6,7 +6,8 @@ namespace GeekShelf_API.Services;
 
 public record ImportedGame(string ExternalId, string Title, string ImageUrl, long Minutes,
     int? Progress = null, string Genres = "", string Achievements = "", string LastPlayed = "",
-    string Backdrop = "", string Status = "", string NewCover = "");
+    string Backdrop = "", string Status = "", string NewCover = "", string Description = "", string Released = "",
+    string Price = "", string OriginalPrice = "", int Discount = 0);
 
 public class GameImport(HttpClient http, IConfiguration config)
 {
@@ -31,6 +32,8 @@ public class GameImport(HttpClient http, IConfiguration config)
             (long?)g["playtime_forever"] ?? 0,
             Backdrop: $"https://cdn.cloudflare.steamstatic.com/steam/apps/{g["appid"]}/library_hero.jpg",
             LastPlayed: (long?)g["rtime_last_played"] is > 0 and var t ? DateTimeOffset.FromUnixTimeSeconds(t).ToString("yyyy-MM-dd") : "")).ToList();
+
+        list = await WithoutSoftwareAsync(list);
 
         // Newer games have no header at the standard address, so ask the store for the real one
         var lookups = 0;
@@ -86,7 +89,7 @@ public class GameImport(HttpClient http, IConfiguration config)
             {
                 ids = batch.Select(appid => new { appid }),
                 context = new { language = "english", country_code = "ZA" },
-                data_request = new { include_assets = true }
+                data_request = new { include_assets = true, include_basic_info = true, include_release = true }
             });
             var store = await http.GetFromJsonAsync<JsonNode>($"{root}/IStoreBrowseService/GetItems/v1/?input_json={Uri.EscapeDataString(query)}");
             foreach (var item in store?["response"]?["store_items"]?.AsArray() ?? [])
@@ -94,9 +97,28 @@ public class GameImport(HttpClient http, IConfiguration config)
                 var format = S(item?["assets"]?["asset_url_format"]);
                 var header = S(item?["assets"]?["header"]);
                 if (S(item?["name"]) == "") continue;
+                // Genre names only come from the store page, which is rate limited
+                var genres = "";
+                if (games.Count < 40)
+                {
+                    using var details = await http.GetAsync($"https://store.steampowered.com/api/appdetails?appids={item!["appid"]}&filters=genres");
+                    if (details.IsSuccessStatusCode)
+                    {
+                        var data = (await details.Content.ReadFromJsonAsync<JsonNode>())?[S(item["appid"])]?["data"];
+                        if (data is JsonObject && data["genres"] is JsonArray list)
+                            genres = string.Join(", ", list.Select(x => S(x?["description"])));
+                    }
+                }
+                var released = (long?)item?["release"]?["steam_release_date"] is > 0 and var t
+                    ? DateTimeOffset.FromUnixTimeSeconds(t).ToString("yyyy-MM-dd") : "";
                 games.Add(new ImportedGame($"steam-wish:{item!["appid"]}", S(item["name"]),
                     format == "" || header == "" ? "" : "https://shared.akamai.steamstatic.com/store_item_assets/" + format.Replace("${FILENAME}", header), 0,
-                    Backdrop: $"https://cdn.cloudflare.steamstatic.com/steam/apps/{item["appid"]}/library_hero.jpg"));
+                    Backdrop: $"https://cdn.cloudflare.steamstatic.com/steam/apps/{item["appid"]}/library_hero.jpg",
+                    Genres: genres, Released: released,
+                    Description: S(item["basic_info"]?["short_description"]),
+                    Price: (bool?)item["is_free"] == true ? "Free" : S(item["best_purchase_option"]?["formatted_final_price"]),
+                    OriginalPrice: S(item["best_purchase_option"]?["formatted_original_price"]),
+                    Discount: (int?)item["best_purchase_option"]?["discount_pct"] ?? 0));
             }
         }
         return games;
@@ -159,6 +181,32 @@ public class GameImport(HttpClient http, IConfiguration config)
             : throw new InvalidOperationException("No games visible. Check the Xbox privacy settings for game history.");
     }
 
+    private static bool IsApp(string name) => new[] { "Apple TV", "Netflix", "YouTube", "Spotify", "Disney+", "Prime Video",
+        "Amazon Prime Video", "Twitch", "Crunchyroll", "Showmax", "Plex", "Media Player" }.Contains(name.Trim(), StringComparer.OrdinalIgnoreCase);
+
+    // Steam's library mixes software and videos in with games
+    private async Task<List<ImportedGame>> WithoutSoftwareAsync(List<ImportedGame> list)
+    {
+        var skip = new HashSet<string>();
+        foreach (var batch in list.Chunk(100))
+        {
+            var query = System.Text.Json.JsonSerializer.Serialize(new
+            {
+                ids = batch.Select(g => new { appid = long.Parse(g.ExternalId[6..]) }),
+                context = new { language = "english", country_code = "ZA" },
+                data_request = new { include_basic_info = true }
+            });
+            using var response = await http.GetAsync($"https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json={Uri.EscapeDataString(query)}");
+            if (!response.IsSuccessStatusCode) continue;
+            var json = await response.Content.ReadFromJsonAsync<JsonNode>();
+            foreach (var item in json?["response"]?["store_items"]?.AsArray() ?? [])
+                // 3 movie, 5 guide, 6 software, 7 video, 8 series, 9 episode, 10 hardware, 11 music
+                if ((int?)item?["type"] is 3 or (>= 5 and <= 11)) skip.Add($"steam:{item!["appid"]}");
+        }
+        foreach (var game in list.Where(g => skip.Contains(g.ExternalId))) Console.WriteLine($"Skipped non-game: {game.Title}");
+        return list.Where(g => !skip.Contains(g.ExternalId)).ToList();
+    }
+
     public async Task<List<ImportedGame>> PsnAsync(string onlineId)
     {
         var token = await PsnTokenAsync();
@@ -194,7 +242,11 @@ public class GameImport(HttpClient http, IConfiguration config)
             .Select(type => S((images as JsonArray)?.FirstOrDefault(i => S(i?["type"]) == type)?["url"]))
             .FirstOrDefault(url => url != "") ?? "";
 
-        var games = (played?["titles"]?.AsArray() ?? []).Select(x => Trophies(new ImportedGame(
+        var games = (played?["titles"]?.AsArray() ?? [])
+            // Media apps have categories such as "videoservice" rather than "game"
+            .Where(x => S(x?["category"]) is var c && (c is "" or "unknown" || c.Contains("game", StringComparison.OrdinalIgnoreCase)))
+            .Where(x => !IsApp(S(x?["name"])))
+            .Select(x => Trophies(new ImportedGame(
             $"psn:{S(x?["name"])}", S(x?["name"]), S(x?["imageUrl"]),
             S(x?["playDuration"]) is { Length: > 0 } d ? (long)XmlConvert.ToTimeSpan(d).TotalMinutes : 0,
             Genres: string.Join(", ", (x?["concept"]?["genres"]?.AsArray() ?? [])

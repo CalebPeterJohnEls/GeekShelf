@@ -35,7 +35,7 @@ public partial class CollectionController(FirestoreCollection store) : Controlle
         return NoContent();
     });
 
-
+    // Checked here too, in case the database rules are looser than they should be
     private async Task<bool> OwnsAsync(string id) =>
         ValidId().IsMatch(id) && (await store.ListAsync(Token, UserId)).Any(i => i["id"]!.GetValue<string>() == id);
 

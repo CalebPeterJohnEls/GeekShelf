@@ -2,7 +2,7 @@ import "./cloud.js";
 import "./import.js";
 import { auth, db } from "./firebase-config.js";
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js";
-import { ref, get } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-database.js";
+import { ref, get, update } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-database.js";
 
 const loginUrl = document.querySelector('#logout').href;
 
@@ -16,9 +16,13 @@ onAuthStateChanged(auth, async user => {
   catch (e) { console.error('Profile load failed', e); }
   // Android may store the avatar with line breaks and without a data: prefix
   let avatar = (data.avatarBase64 || '').replace(/\s/g, '');
-  if (avatar && !avatar.startsWith('data:')) avatar = 'data:image/jpeg;base64,' + avatar;
+  if (avatar && !/^(data:|https:)/.test(avatar)) avatar = 'data:image/jpeg;base64,' + avatar;
   window.dispatchEvent(new CustomEvent('gs-user', { detail: { name: data.username || user.displayName || 'Collector', avatar } }));
 });
+
+// Android reads the avatar as plain base64, so the data: prefix is removed
+window.gsSaveProfile = ({ name, avatar }) => update(ref(db, `users/${auth.currentUser.uid}`),
+  { username: name, avatarBase64: avatar.replace(/^data:[^,]*,/, '') });
 
 document.querySelectorAll('#logout, #profile-logout').forEach(link => link.addEventListener('click', async e => {
   e.preventDefault();

@@ -113,8 +113,27 @@
     $('#room-item-count').textContent=total+(total===1?' item':' items');
   }
 
+  // A discounted price shows the old price struck through beside the new one
+  function priceLine(item){
+    const line=el('small',undefined,'wish-price');
+    if(item.discount>0){
+      const old=el('s',item.originalPrice),off=el('b','-'+item.discount+'%');
+      off.style.cssText='background:#1f7a34;color:#fff;padding:0 6px;border-radius:4px';
+      line.append(off,' ',old,' ');
+    }
+    line.append(el('strong',item.price));return line;
+  }
+
   function render(){
-    const matches=viewItems(),pages=Math.max(1,Math.ceil(matches.length/pageSize));
+    let platformFilter=$('#platform-filter');
+    if(!platformFilter){
+      platformFilter=el('select');platformFilter.id='platform-filter';platformFilter.setAttribute('aria-label','Filter by platform');
+      for(const [value,label] of [['','All platforms'],['PSN','PlayStation'],['Steam','Steam'],['Xbox','Xbox'],['none','Other']]){const opt=el('option',label);opt.value=value;platformFilter.append(opt);}
+      platformFilter.onchange=()=>{page=0;render();};$('#collection-search').after(platformFilter);
+    }
+    platformFilter.hidden=category!=='Games';
+    const wanted=category==='Games'?platformFilter.value:'';
+    const matches=viewItems().filter(i=>!wanted||(wanted==='none'?!i.platform:String(i.platform||'').toLowerCase()===wanted.toLowerCase())),pages=Math.max(1,Math.ceil(matches.length/pageSize));
     if(category==='Wishlist'){
       const target=$('#wishlist-list');target.replaceChildren();
       $('#wishlist-total').textContent=matches.length+' / '+list().length+' titles';
@@ -122,7 +141,8 @@
       for(const item of matches){
         const card=button('',()=>details(item.id),'wish-card');
         card.setAttribute('aria-label','View '+item.title);
-        const info=el('div',undefined,'wish-info');info.append(el('strong',item.title),el('small',item.genres||'No genres added'),el('small',item.status||'Planned','wish-state'));
+        const info=el('div',undefined,'wish-info');info.append(el('strong',item.title),el('small',item.genres||'No genres added'),el('small',[item.platform,item.released&&'Released '+item.released].filter(Boolean).join(' · ')),el('small',item.status||'Planned','wish-state'));
+        if(item.price)info.append(priceLine(item));
         card.append(cover(item),info,el('span','Details ›','wish-open'));target.append(card);
       }
       return;
@@ -164,6 +184,7 @@
     const stats=[item.platform,minutes&&(minutes<60?minutes+' min':Math.round(minutes/60)+' hours')+' played',
       item.achievements&&item.achievements+(item.platform==='PSN'?' trophies':' achievements'),item.lastPlayed&&'Last played '+item.lastPlayed].filter(Boolean).join(' · ');
     if(stats)info.append(el('p',stats,'detail-meta'));
+    if(item.type==='Wishlist'&&item.price)info.append(priceLine(item));
     const rating=Math.round(Math.max(0,Math.min(5,Number(item.rating)||0)));
     const stars=el('div','★'.repeat(rating)+'☆'.repeat(5-rating),'detail-rating');stars.setAttribute('aria-label',rating+' out of 5 stars');info.append(stars);
     const state=el('div',undefined,'detail-progress');
@@ -322,7 +343,7 @@
       const avatar=f.resetAvatar.checked?'':(await imageData(f.avatar.files[0],320,320)||profile.avatar);
       if(!profileDialog.open)return;
       const next={name,avatar};
-      localStorage.setItem(profileKey,JSON.stringify(next));profile=next;renderProfile();profileDialog.close();$('#profile-status').textContent='Profile saved locally.';
+      await window.gsSaveProfile(next);profile=next;renderProfile();profileDialog.close();$('#profile-status').textContent='Profile saved.';
     }catch(error){err.textContent=error.message||'Unable to save profile.';}finally{submit.disabled=false;}
   });
   window.addEventListener('gs-items',e=>{
@@ -333,10 +354,12 @@
   window.addEventListener('gs-wishlist',e=>{
     const have=new Set(items.filter(i=>i.type==='Wishlist').map(i=>i.title.toLowerCase()));
     const fresh=(e.detail.add||[]).filter(g=>!have.has(g.title.toLowerCase())).map(g=>({id:g.externalId,type:'Wishlist',title:g.title,cover:g.imageUrl,
-      backdrop:g.backdrop||'',description:'',genres:'',status:'Planned',rating:0,progress:null,addedAt:new Date().toISOString()}));
+      backdrop:g.backdrop||'',description:g.description||'',genres:g.genres||'',platform:'Steam',released:g.released||'',price:g.price||'',originalPrice:g.originalPrice||'',discount:g.discount||0,status:'Planned',rating:0,progress:null,addedAt:new Date().toISOString()}));
     // Give earlier imports their backdrop too
     const art=new Map((e.detail.add||[]).map(g=>[g.externalId,g.backdrop]));
     items=items.map(i=>!i.backdrop&&art.get(i.id)?{...i,backdrop:art.get(i.id)}:i);
+    const info=new Map((e.detail.add||[]).map(g=>[g.externalId,g]));
+    items=items.map(i=>{const g=info.get(i.id);return g?{...i,platform:'Steam',price:g.price||'',originalPrice:g.originalPrice||'',discount:g.discount||0,released:g.released||'',description:i.description||g.description||'',genres:i.genres||g.genres||''}:i;});
     save([...items.filter(i=>!(e.detail.remove&&String(i.id).startsWith('steam-wish:'))),...fresh]);
     e.detail.added=fresh.length;renderRoomCounts();renderProfile();
     if(screen==='collection'||screen==='wishlist')render();
