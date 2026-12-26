@@ -1,0 +1,15 @@
+/* Linked Accounts: one tidy row per platform */
+.settings-card form[data-import] { padding: 14px; margin-top: 12px; border: 2px solid #3b2360; border-radius: 12px; background: #f5e5ff; }
+.settings-card form[data-import] p { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0; }
+.settings-card form[data-import] label { min-width: 110px; font-weight: bold; }
+.settings-card form[data-import] input { flex: 1 1 200px; min-height: 42px; padding: 0 12px; font: inherit; border: 2px solid #3b2360; border-radius: 10px; background: #fff; color: #2a1845; }
+.settings-card form[data-import] button { min-height: 42px; padding: 0 18px; font: inherit; border: 2px solid #3b2360; border-radius: 10px; background: #4a3f9e; color: #fff; box-shadow: 0 4px #3b2360; cursor: pointer; }
+.settings-card form[data-import] button[data-unlink] { background: #fff; color: #a3124a; }
+.settings-card form[data-import] button[data-wishlist] { background: #ed9ddf; color: #2a1845; }
+.settings-card form[data-import] button:active { translate: 0 3px; box-shadow: 0 1px #3b2360; }
+.settings-card form[data-import] button:disabled { opacity: .5; cursor: wait; }
+.settings-card form[data-import] [role=status]:not(:empty) { margin-top: 10px; }
+
+/* Profile picture picker */
+input[type=file][name=avatar] { display: block; width: 100%; box-sizing: border-box; margin-top: 8px; padding: 12px; font: inherit; border: 2px dashed #4a3f9e; border-radius: 12px; background: #f5e5ff; cursor: pointer; }
+input[type=file][name=avatar]::file-selector-button { margin-right: 12px; padding: 8px 16px; font: inherit; border: 2px solid #3b2360; border-radius: 10px; background: #ed9ddf; color: #2a1845; cursor: pointer; }
