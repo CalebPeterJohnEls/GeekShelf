@@ -2,7 +2,7 @@
 
 **A unified collection tracker for gamers and readers, on Android and the web.**
 
-<img width="250" height="250" alt="GeekShelfLogo" src="https://github.com/user-attachments/assets/29e51512-f600-4a8c-b5c5-1f2424ab2475" />
+<img src="web/GeekShelf_Web/wwwroot/assets/geekshelf_logo.webp" alt="GeekShelf logo" width="250" />
 
 GeekShelf gives you a single place to track games, comics, manga, anime, movies and TV shows, instead of juggling several single-purpose trackers.
 
